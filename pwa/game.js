@@ -1,17 +1,17 @@
-/* Epic Drive Car — Main Controller, Physics, Mini-Map, Wheel & Modals */
+/* Apex Drive Car v2.0.0 — Main Controller, Color Picker, 4 Terrains & Minimal HUD */
 (function () {
   "use strict";
 
-  const { CARS, ENVIRONMENTS, WHEEL_SLICES, DAILY_REWARDS, Store } = window.GameData;
+  const { CAR_COLORS, CARS, ENVIRONMENTS, WHEEL_SLICES, DAILY_REWARDS, Store } = window.GameData;
   const Sound = window.SoundEngine;
   const Ads = window.AdManager;
 
   const LANE_X = [-5.4, -1.8, 1.8, 5.4];
-  const ROAD_HALF = 7.1;
+  const ROAD_HALF = 7.4;
 
   const App = {
     engine: null,
-    screen: "menu", // "menu" | "garage" | "race"
+    screen: "menu",
     paused: false,
     garageIndex: 0,
     wheelAngle: 0,
@@ -83,18 +83,15 @@
         document.getElementById("speed-lines").classList.remove("active");
         this.engine.setMode("menu", Store.getSelectedCar(), Store.getSelectedEnv());
         this.updateBadges();
-        const resumeBtn = document.getElementById("btn-resume-race");
-        if (resumeBtn) resumeBtn.style.opacity = this.hasSuspendedRace ? "1" : "0.6";
       } else if (name === "garage") {
         Sound.stopEngine();
         document.getElementById("speed-lines").classList.remove("active");
-        this.engine.setMode("garage", CARS[this.garageIndex], Store.getSelectedEnv());
+        this.engine.setMode("garage", Store.getCarWithPaint(CARS[this.garageIndex].id), Store.getSelectedEnv());
         this.renderGarage();
       } else if (name === "race") {
         this.engine.setMode("race", Store.getSelectedCar(), Store.getSelectedEnv());
         Sound.startEngine();
       }
-
       this.updateCurrencies();
     },
 
@@ -118,15 +115,17 @@
       el.textContent = msg;
       el.classList.add("show");
       if (this.toastTimer) clearTimeout(this.toastTimer);
-      this.toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
+      this.toastTimer = setTimeout(() => el.classList.remove("show"), 1250);
     },
 
-    /* ========== GARAGE ========== */
+    /* ========== GARAGE & 6-COLOR PAINT PICKER ========== */
     renderGarage() {
-      const car = CARS[this.garageIndex];
-      const stats = Store.getEffectiveStats(car.id);
-      const unlocked = Store.isUnlocked(car.id);
-      const cost = Store.getUpgradeCost(car.id);
+      const baseCar = CARS[this.garageIndex];
+      const car = Store.getCarWithPaint(baseCar.id);
+      const stats = Store.getEffectiveStats(baseCar.id);
+      const unlocked = Store.isUnlocked(baseCar.id);
+      const cost = Store.getUpgradeCost(baseCar.id);
+      const activePaint = Store.getCarColor(baseCar.id);
 
       document.getElementById("spec-car-brand").textContent = car.brand;
       document.getElementById("spec-car-name").textContent = car.name;
@@ -136,25 +135,45 @@
         document.getElementById(`stat-bar-${key}`).style.width = `${stats[key]}%`;
       });
 
+      // Render 6 vibrant color picker swatches
+      const swatches = document.getElementById("color-swatches");
+      swatches.innerHTML = "";
+      CAR_COLORS.forEach((col) => {
+        const b = document.createElement("button");
+        b.className = "color-swatch" + (col.id === activePaint.id ? " active" : "");
+        b.style.background = col.hex;
+        b.title = col.name;
+        b.setAttribute("aria-label", col.name);
+        b.onclick = () => {
+          Sound.playClick();
+          Store.setCarColor(baseCar.id, col.id);
+          if (this.engine && this.engine.repaintShowroomCar) {
+            this.engine.repaintShowroomCar(col);
+          }
+          this.renderGarage();
+        };
+        swatches.appendChild(b);
+      });
+
       const upBtn = document.getElementById("btn-upgrade-car");
       if (unlocked) {
-        const up = Store.getCarUpgrades(car.id);
+        const up = Store.getCarUpgrades(baseCar.id);
         const maxed = up.speed >= 5 && up.handling >= 5 && up.grip >= 5 && up.torque >= 5;
-        upBtn.textContent = maxed ? "MAXED OUT" : `UPGRADE • ${cost} COINS`;
+        upBtn.textContent = maxed ? "MAXED OUT" : `UPGRADE • ${cost}`;
         upBtn.disabled = maxed || Store.state.coins < cost;
       } else {
-        upBtn.textContent = `UNLOCK • ${car.price} COINS`;
+        upBtn.textContent = `UNLOCK • ${car.price}`;
         upBtn.disabled = Store.state.coins < car.price;
       }
 
-      // Render environment pills
+      // 4 Daytime Terrain Pills
       const envBar = document.getElementById("garage-env-bar");
       envBar.innerHTML = "";
       ENVIRONMENTS.forEach((env) => {
         const btn = document.createElement("button");
         btn.className = "env-pill" + (env.id === Store.state.selectedEnvId ? " active" : "");
         btn.style.background = env.previewGradient;
-        btn.textContent = env.name;
+        btn.textContent = env.shortName;
         btn.onclick = () => {
           Sound.playClick();
           Store.state.selectedEnvId = env.id;
@@ -164,15 +183,16 @@
         envBar.appendChild(btn);
       });
 
-      // Render horizontal car selector strip
+      // Horizontal Car Cards
       const strip = document.getElementById("car-selector-strip");
       strip.innerHTML = "";
       CARS.forEach((c, idx) => {
+        const painted = Store.getCarWithPaint(c.id);
         const isUnl = Store.isUnlocked(c.id);
         const card = document.createElement("button");
         card.className = "car-card" + (idx === this.garageIndex ? " active" : "");
         card.innerHTML = `
-          <div class="car-swatch" style="background: linear-gradient(120deg, ${c.color} 55%, ${c.secondaryColor} 100%)"></div>
+          <div class="car-bar" style="background: linear-gradient(120deg, ${painted.color} 60%, #111827 100%)"></div>
           <div class="car-card-name">${c.name}</div>
           <div class="car-card-status ${isUnl ? "" : "locked"}">${isUnl ? (c.id === Store.state.selectedCarId ? "EQUIPPED" : "OWNED") : "🔒 " + c.price}</div>
         `;
@@ -183,21 +203,36 @@
             Store.state.selectedCarId = c.id;
             Store.save();
           }
-          this.engine.setShowroomCar(c);
+          this.engine.setShowroomCar(painted);
           this.renderGarage();
         };
         strip.appendChild(card);
       });
 
-      const nextBtn = document.getElementById("btn-garage-play");
-      if (unlocked) {
-        nextBtn.textContent = "PLAY ▶";
-      } else {
-        nextBtn.textContent = `BUY ${car.price}`;
-      }
+      document.getElementById("btn-garage-play").textContent = unlocked ? "PLAY ▶" : `BUY ${car.price}`;
     },
 
-    /* ========== RACE INITIALIZATION & LOOP ========== */
+    renderQuickTrackPicker() {
+      const grid = document.getElementById("pause-track-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      ENVIRONMENTS.forEach((env) => {
+        const btn = document.createElement("button");
+        btn.className = "track-quick-btn" + (env.id === Store.state.selectedEnvId ? " active" : "");
+        btn.style.background = env.previewGradient;
+        btn.textContent = env.shortName;
+        btn.onclick = () => {
+          Sound.playClick();
+          Store.state.selectedEnvId = env.id;
+          Store.save();
+          document.getElementById("modal-pause").classList.add("hidden");
+          this.startNewRace();
+        };
+        grid.appendChild(btn);
+      });
+    },
+
+    /* ========== RACE ENGINE ========== */
     startNewRace() {
       const car = Store.getSelectedCar();
       const env = Store.getSelectedEnv();
@@ -212,19 +247,19 @@
         z: 18 + i * 16,
         vx: 0,
         speedMs: 38 + i * 3.5,
-        baseSpeedMs: 42 + i * 2.8 + (env.id === "sunset" ? 3 : 0),
+        baseSpeedMs: 42 + i * 2.8,
         nitroActive: false,
         changeTimer: 2 + i * 1.4
       }));
 
-      const trafficColors = ["#d6e0f0", "#455a75", "#b83b3b", "#2a8c6c", "#e6b800", "#6a4c93"];
+      const trafficColors = ["#e2e8f0", "#475569", "#b91c1c", "#047857", "#d97706", "#3730a3"];
       const traffic = [];
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 15; i++) {
         const lane = i % 4;
         traffic.push({
           lane,
           x: LANE_X[lane],
-          z: 95 + i * 130 + (i % 3) * 28,
+          z: 95 + i * 135 + (i % 3) * 26,
           speedMs: 18 + (i % 4) * 3.2,
           color: trafficColors[i % trafficColors.length],
           isVan: i % 5 === 0,
@@ -234,13 +269,15 @@
 
       const coins = [];
       for (let i = 0; i < 42; i++) {
-        const lane = (i * 3) % 4;
         coins.push({
-          x: LANE_X[lane],
+          x: LANE_X[(i * 3) % 4],
           z: 60 + i * 52,
           collected: false
         });
       }
+
+      const isOffroad = env.surface === "mud" || env.surface === "river";
+      const terrainGrip = isOffroad && car.bodyStyle === "suv" ? 1.12 : isOffroad ? 0.94 : 1.0;
 
       this.race = {
         env,
@@ -251,8 +288,8 @@
         playerZ: 0,
         steerVisual: 0,
         speedMs: 16,
-        maxSpeedMs: (car.maxSpeedKmh / 3.6) * (0.94 + stats.speed * 0.0018),
-        accel: 16 + stats.torque * 0.16,
+        maxSpeedMs: (car.maxSpeedKmh / 3.6) * (0.94 + stats.speed * 0.0018) * terrainGrip,
+        accel: (16 + stats.torque * 0.16) * terrainGrip,
         handling: 10.5 + stats.handling * 0.085,
         nitro: 100,
         isNitro: false,
@@ -275,7 +312,7 @@
       this.hasSuspendedRace = true;
       this.input = { left: false, right: false, brake: false, nitro: false };
       this.setScreen("race");
-      this.showToast("GO! 🏁");
+      this.showToast(`${env.shortName.toUpperCase()} • GO!`);
     },
 
     _stepRace(dt) {
@@ -284,13 +321,11 @@
       r.hitCooldown = Math.max(0, r.hitCooldown - dt);
       r.shake = Math.max(0, r.shake - dt * 2.5);
 
-      // Controls
       const steerDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
       r.steerVisual += (steerDir - r.steerVisual) * Math.min(1, dt * 11);
 
       r.isBraking = !!this.input.brake;
-      const canNitro = this.input.nitro && r.nitro > 4 && !r.isBraking;
-      r.isNitro = canNitro;
+      r.isNitro = this.input.nitro && r.nitro > 4 && !r.isBraking;
 
       if (r.isNitro && !r.wasNitro) {
         Sound.playNitroWhoosh();
@@ -298,26 +333,18 @@
       }
       r.wasNitro = r.isNitro;
 
-      if (r.isNitro) {
-        r.nitro = Math.max(0, r.nitro - dt * 34);
-      } else {
-        r.nitro = Math.min(100, r.nitro + dt * 11.5);
-      }
+      r.nitro = r.isNitro ? Math.max(0, r.nitro - dt * 34) : Math.min(100, r.nitro + dt * 11.5);
 
-      // Speed physics
       const targetMax = r.maxSpeedMs * (r.isNitro ? 1.32 : 1.0);
       if (r.isBraking) {
         r.speedMs = Math.max(12, r.speedMs - dt * 44);
       } else {
         const push = r.isNitro ? r.accel * 2.3 : r.accel;
-        if (r.speedMs < targetMax) {
-          r.speedMs = Math.min(targetMax, r.speedMs + push * dt);
-        } else {
-          r.speedMs = Math.max(targetMax, r.speedMs - dt * 18);
-        }
+        r.speedMs = r.speedMs < targetMax
+          ? Math.min(targetMax, r.speedMs + push * dt)
+          : Math.max(targetMax, r.speedMs - dt * 18);
       }
 
-      // Steering
       r.playerX += steerDir * r.handling * dt;
       if (Math.abs(r.playerX) > ROAD_HALF) {
         r.playerX = Math.sign(r.playerX) * ROAD_HALF;
@@ -327,13 +354,9 @@
       r.playerZ += r.speedMs * dt;
       r.speedRatio = r.speedMs / r.maxSpeedMs;
 
-      // Update dynamic Web Audio engine
-      Sound.updateEngine(r.speedRatio, r.isNitro, r.isBraking);
-
-      // Nitro speed lines
+      Sound.updateEngine(r.speedRatio, r.isNitro, r.isBraking, r.env.surface);
       document.getElementById("speed-lines").classList.toggle("active", r.isNitro || r.speedRatio > 1.06);
 
-      // AI Opponents
       r.aiCars.forEach((ai, i) => {
         ai.changeTimer -= dt;
         if (ai.changeTimer <= 0) {
@@ -345,14 +368,12 @@
         ai.vx = Math.sign(dx) * Math.min(Math.abs(dx) * 3.5, 4.5);
         ai.x += ai.vx * dt;
 
-        // Subtle rubberbanding so race stays exciting
         const gap = r.playerZ - ai.z;
         ai.nitroActive = gap > 38;
         const desired = ai.baseSpeedMs + (gap > 25 ? 8 : gap < -40 ? -6 : 0);
         ai.speedMs += (desired - ai.speedMs) * dt * 1.4;
         ai.z += ai.speedMs * dt;
 
-        // Slight side bump collision
         if (r.hitCooldown <= 0 && Math.abs(ai.z - r.playerZ) < 4.2 && Math.abs(ai.x - r.playerX) < 1.95) {
           r.hitCooldown = 0.65;
           r.speedMs = Math.max(18, r.speedMs * 0.78);
@@ -363,7 +384,6 @@
         }
       });
 
-      // Traffic + Near-Miss Coin Bonuses
       r.traffic.forEach((t) => {
         t.z += t.speedMs * dt;
         const dz = Math.abs(t.z - r.playerZ);
@@ -376,11 +396,8 @@
           r.shake = 1.0;
           Sound.playCrash();
           this._triggerFlash();
-          if (r.health <= 0) {
-            this._handleCrashOut();
-          } else {
-            this.showToast("CRASH! -34%");
-          }
+          if (r.health <= 0) this._handleCrashOut();
+          else this.showToast("CRASH!");
         } else if (!t.passedNear && t.z < r.playerZ - 1.5 && t.z > r.playerZ - 10 && dx < 3.6 && dx >= 1.9) {
           t.passedNear = true;
           r.nearMisses += 1;
@@ -391,7 +408,6 @@
         }
       });
 
-      // Coins pickup
       r.coins.forEach((c) => {
         if (c.collected) return;
         if (Math.abs(c.z - r.playerZ) < 3.2 && Math.abs(c.x - r.playerX) < 1.95) {
@@ -402,17 +418,11 @@
         }
       });
 
-      // Compute Rank (1/4)
       let ahead = 0;
-      r.aiCars.forEach((ai) => {
-        if (ai.z > r.playerZ) ahead += 1;
-      });
+      r.aiCars.forEach((ai) => { if (ai.z > r.playerZ) ahead += 1; });
       r.rank = 1 + ahead;
 
-      // Finish line check
-      if (r.playerZ >= r.raceDistance) {
-        this._finishRace();
-      }
+      if (r.playerZ >= r.raceDistance) this._finishRace();
     },
 
     _triggerFlash() {
@@ -425,8 +435,7 @@
       this.race.ended = true;
       Sound.stopEngine();
       document.getElementById("speed-lines").classList.remove("active");
-      const reviveBtn = document.getElementById("btn-crash-revive");
-      reviveBtn.style.display = this.race.revivedOnce ? "none" : "inline-flex";
+      document.getElementById("btn-crash-revive").style.display = this.race.revivedOnce ? "none" : "inline-flex";
       document.getElementById("modal-crash").classList.remove("hidden");
     },
 
@@ -445,10 +454,8 @@
       Store.addCoins(totalCoins);
       Store.addStars(starsEarned);
       Store.state.racesCompleted += 1;
-      const prevBest = Store.state.bestTimes[r.env.id];
-      if (!prevBest || r.elapsed < prevBest) {
-        Store.state.bestTimes[r.env.id] = r.elapsed;
-      }
+      const prev = Store.state.bestTimes[r.env.id];
+      if (!prev || r.elapsed < prev) Store.state.bestTimes[r.env.id] = r.elapsed;
       Store.save();
       this.updateCurrencies();
 
@@ -458,29 +465,17 @@
       document.getElementById("finish-nearmiss").textContent = r.nearMisses;
       document.getElementById("finish-stars").textContent = `+${starsEarned} ★`;
 
-      const showModal = () => {
-        document.getElementById("modal-finish").classList.remove("hidden");
-      };
-
-      // Balanced Interstitial Ad: strictly every 5 completed races, never mid-race
-      if (Ads.shouldShowInterstitial(Store.state.racesCompleted)) {
-        Ads.showInterstitial(showModal);
-      } else {
-        showModal();
-      }
+      const show = () => document.getElementById("modal-finish").classList.remove("hidden");
+      if (Ads.shouldShowInterstitial(Store.state.racesCompleted)) Ads.showInterstitial(show);
+      else show();
     },
 
     _updateRaceHUD() {
       const r = this.race;
-      const kmh = Math.round(r.speedMs * 3.6);
-      document.getElementById("hud-speed").textContent = kmh;
-      document.getElementById("hud-timer").textContent = this._fmtTime(r.elapsed);
+      document.getElementById("hud-speed").textContent = Math.round(r.speedMs * 3.6);
       document.getElementById("hud-rank").textContent = `${r.rank}/4`;
       document.getElementById("hud-coins").textContent = `🪙 ${r.coinsCollected}`;
       document.getElementById("nitro-meter-fill").style.width = `${Math.round(r.nitro)}%`;
-      document.getElementById("health-bar-fill").style.width = `${Math.round(r.health)}%`;
-      document.getElementById("race-progress-fill").style.width = `${Math.min(100, (r.playerZ / r.raceDistance) * 100)}%`;
-
       this._drawMiniMap();
     },
 
@@ -491,24 +486,20 @@
       const w = c.width;
       const h = c.height;
       const r = this.race;
-
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(8,14,28,0.85)";
+      ctx.fillStyle = "rgba(8,16,30,0.85)";
       ctx.fillRect(0, 0, w, h);
 
-      // Curved track guide
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.strokeStyle = "rgba(255,255,255,0.3)";
       ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.moveTo(w / 2, h - 8);
       ctx.quadraticCurveTo(w / 2 + 12, h / 2, w / 2 - 4, 8);
       ctx.stroke();
 
-      // Finish line dot
       ctx.fillStyle = "#ff6a00";
       ctx.fillRect(w / 2 - 10, 6, 20, 4);
 
-      // AI Dots
       r.aiCars.forEach((ai) => {
         const pct = Math.min(1, Math.max(0, ai.z / r.raceDistance));
         const y = h - 10 - pct * (h - 20);
@@ -519,7 +510,6 @@
         ctx.fill();
       });
 
-      // Player Dot
       const pp = Math.min(1, Math.max(0, r.playerZ / r.raceDistance));
       const py = h - 10 - pp * (h - 20);
       const px = w / 2 + Math.sin(pp * Math.PI) * 6 + r.playerX * 1.1;
@@ -548,14 +538,12 @@
       const cy = c.height / 2;
       const r = cx - 4;
       const sliceRad = (Math.PI * 2) / WHEEL_SLICES.length;
-
       ctx.clearRect(0, 0, c.width, c.height);
       WHEEL_SLICES.forEach((s, i) => {
         const a0 = i * sliceRad - Math.PI / 2;
-        const a1 = a0 + sliceRad;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, a0, a1);
+        ctx.arc(cx, cy, r, a0, a0 + sliceRad);
         ctx.closePath();
         ctx.fillStyle = s.color;
         ctx.fill();
@@ -570,35 +558,29 @@
         ctx.font = "bold 20px sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
-        ctx.fillText(s.label, r - 18, 0);
+        ctx.fillText(s.label, r - 16, 0);
         ctx.restore();
       });
-
       ctx.beginPath();
-      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 16, 0, Math.PI * 2);
       ctx.fillStyle = "#ffd000";
       ctx.fill();
     },
 
     triggerSpin(isBonus) {
-      if (this.wheelSpinning) return;
-      if (!isBonus && !Store.canSpinFree()) return;
-
+      if (this.wheelSpinning || (!isBonus && !Store.canSpinFree())) return;
       this.wheelSpinning = true;
       const winIdx = Math.floor(Math.random() * WHEEL_SLICES.length);
       const sliceDeg = 360 / WHEEL_SLICES.length;
       const targetMod = 360 - (winIdx * sliceDeg + sliceDeg / 2);
       this.wheelAngle += 1440 + ((targetMod - (this.wheelAngle % 360) + 360) % 360);
-
-      const canvas = document.getElementById("wheel-canvas");
-      canvas.style.transform = `rotate(${this.wheelAngle}deg)`;
+      document.getElementById("wheel-canvas").style.transform = `rotate(${this.wheelAngle}deg)`;
       document.getElementById("wheel-result-text").textContent = "Spinning...";
 
       let ticks = 0;
-      const tickInt = setInterval(() => {
+      const ti = setInterval(() => {
         Sound.playTick();
-        ticks++;
-        if (ticks >= 12) clearInterval(tickInt);
+        if (++ticks >= 12) clearInterval(ti);
       }, 240);
 
       setTimeout(() => {
@@ -615,14 +597,11 @@
     },
 
     _syncSpinButtons() {
-      const freeBtn = document.getElementById("btn-spin-free");
-      const adBtn = document.getElementById("btn-spin-ad");
       const canFree = Store.canSpinFree();
-      freeBtn.style.display = canFree ? "inline-flex" : "none";
-      adBtn.style.display = canFree ? "none" : "inline-flex";
+      document.getElementById("btn-spin-free").style.display = canFree ? "inline-flex" : "none";
+      document.getElementById("btn-spin-ad").style.display = canFree ? "none" : "inline-flex";
     },
 
-    /* ========== DAILY REWARDS ========== */
     openDailyModal() {
       const grid = document.getElementById("daily-grid");
       grid.innerHTML = "";
@@ -632,21 +611,30 @@
         const div = document.createElement("div");
         const isClaimed = idx < streak || (idx === streak && !canClaim);
         div.className = "daily-tile" + (idx === streak && canClaim ? " today" : "") + (isClaimed ? " claimed" : "");
-        div.innerHTML = `<div>DAY ${d.day}</div><div style="color:#ffd000;margin-top:4px;">+${d.coins}</div><div style="color:#00e5ff;font-size:0.65rem;">+${d.stars}★</div>`;
+        div.innerHTML = `<div>DAY ${d.day}</div><div style="color:#ffd000;">+${d.coins}</div><div style="color:#00d9ff;font-size:0.62rem;">+${d.stars}★</div>`;
         grid.appendChild(div);
       });
-      const claimBtn = document.getElementById("btn-claim-daily");
-      claimBtn.disabled = !canClaim;
-      claimBtn.textContent = canClaim ? "CLAIM GIFT" : "CLAIMED TODAY";
+      const btn = document.getElementById("btn-claim-daily");
+      btn.disabled = !canClaim;
+      btn.textContent = canClaim ? "CLAIM GIFT" : "CLAIMED TODAY";
       document.getElementById("modal-daily").classList.remove("hidden");
     },
 
-    /* ========== BINDINGS ========== */
+    _syncToggles() {
+      document.querySelectorAll(".js-toggle-sound").forEach((b) => {
+        b.textContent = Store.state.soundEnabled ? "ON" : "OFF";
+        b.className = "toggle-btn js-toggle-sound " + (Store.state.soundEnabled ? "on" : "off");
+      });
+      document.querySelectorAll(".js-toggle-vibe").forEach((b) => {
+        b.textContent = Store.state.vibrationEnabled ? "ON" : "OFF";
+        b.className = "toggle-btn js-toggle-vibe " + (Store.state.vibrationEnabled ? "on" : "off");
+      });
+    },
+
     _bindUI() {
       const open = (id) => document.getElementById(id).classList.remove("hidden");
       const close = (id) => document.getElementById(id).classList.add("hidden");
 
-      // Close buttons
       document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => {
           Sound.playClick();
@@ -654,34 +642,34 @@
         });
       });
 
-      // Main Menu
-      document.getElementById("btn-menu-play").onclick = () => {
-        Sound.playClick();
-        this.setScreen("garage");
-      };
-      document.getElementById("btn-menu-exit").onclick = () => {
-        Sound.playClick();
-        if (window.AndroidBridge && typeof window.AndroidBridge.requestExit === "function") {
-          window.AndroidBridge.requestExit();
-        } else {
-          open("modal-exit");
-        }
-      };
-      document.getElementById("btn-open-settings").onclick = () => {
-        Sound.playClick();
-        this._syncSettingsUI();
-        open("modal-settings");
-      };
+      document.querySelectorAll(".js-toggle-sound").forEach((b) => {
+        b.addEventListener("click", () => {
+          Store.state.soundEnabled = !Store.state.soundEnabled;
+          Store.save();
+          Sound.syncMute();
+          this._syncToggles();
+          if (Store.state.soundEnabled) Sound.playClick();
+        });
+      });
+      document.querySelectorAll(".js-toggle-vibe").forEach((b) => {
+        b.addEventListener("click", () => {
+          Store.state.vibrationEnabled = !Store.state.vibrationEnabled;
+          Store.save();
+          this._syncToggles();
+          if (Store.state.vibrationEnabled) Sound.vibrate(40);
+        });
+      });
+
+      document.getElementById("btn-menu-play").onclick = () => { Sound.playClick(); this.setScreen("garage"); };
+      document.getElementById("btn-menu-exit").onclick = () => { Sound.playClick(); open("modal-exit"); };
+      document.getElementById("btn-open-settings").onclick = () => { Sound.playClick(); this._syncToggles(); open("modal-settings"); };
       document.getElementById("btn-open-spin").onclick = () => {
         Sound.playClick();
-        document.getElementById("wheel-result-text").textContent = Store.canSpinFree() ? "Ready for your free daily spin!" : "Watch an ad to spin again!";
+        document.getElementById("wheel-result-text").textContent = Store.canSpinFree() ? "Ready for your free spin!" : "Watch an ad to spin again!";
         this._syncSpinButtons();
         open("modal-spin");
       };
-      document.getElementById("btn-open-daily").onclick = () => {
-        Sound.playClick();
-        this.openDailyModal();
-      };
+      document.getElementById("btn-open-daily").onclick = () => { Sound.playClick(); this.openDailyModal(); };
       document.getElementById("btn-watch-coins").onclick = () => {
         Sound.playClick();
         Ads.showRewarded("coins", () => {
@@ -692,87 +680,48 @@
         });
       };
 
-      // Bottom utility bar
-      document.getElementById("btn-rate-us").onclick = () => {
-        Sound.playClick();
-        open("modal-rate");
-      };
+      document.getElementById("btn-rate-us").onclick = () => { Sound.playClick(); open("modal-rate"); };
       document.getElementById("btn-resume-race").onclick = () => {
         Sound.playClick();
-        if (this.hasSuspendedRace && this.race && !this.race.ended) {
-          this.setScreen("race");
-        } else {
-          this.setScreen("garage");
-        }
+        if (this.hasSuspendedRace && this.race && !this.race.ended) this.setScreen("race");
+        else this.setScreen("garage");
       };
-      document.getElementById("btn-privacy").onclick = () => {
-        Sound.playClick();
-        open("modal-privacy");
-      };
-      document.getElementById("btn-more-games").onclick = () => {
-        Sound.playClick();
-        open("modal-more");
-      };
+      document.getElementById("btn-privacy").onclick = () => { Sound.playClick(); open("modal-privacy"); };
+      document.getElementById("btn-more-games").onclick = () => { Sound.playClick(); open("modal-more"); };
 
-      // Garage controls
-      document.getElementById("btn-garage-back").onclick = () => {
-        Sound.playClick();
-        this.setScreen("menu");
-      };
-      document.getElementById("btn-garage-settings").onclick = () => {
-        Sound.playClick();
-        this._syncSettingsUI();
-        open("modal-settings");
-      };
+      // Garage
+      document.getElementById("btn-garage-back").onclick = () => { Sound.playClick(); this.setScreen("menu"); };
+      document.getElementById("btn-garage-settings").onclick = () => { Sound.playClick(); this._syncToggles(); open("modal-settings"); };
       document.getElementById("btn-car-prev").onclick = () => {
         Sound.playClick();
         this.garageIndex = (this.garageIndex - 1 + CARS.length) % CARS.length;
-        const c = CARS[this.garageIndex];
-        if (Store.isUnlocked(c.id)) {
-          Store.state.selectedCarId = c.id;
-          Store.save();
-        }
+        const c = Store.getCarWithPaint(CARS[this.garageIndex].id);
+        if (Store.isUnlocked(c.id)) { Store.state.selectedCarId = c.id; Store.save(); }
         this.engine.setShowroomCar(c);
         this.renderGarage();
       };
       document.getElementById("btn-car-next").onclick = () => {
         Sound.playClick();
         this.garageIndex = (this.garageIndex + 1) % CARS.length;
-        const c = CARS[this.garageIndex];
-        if (Store.isUnlocked(c.id)) {
-          Store.state.selectedCarId = c.id;
-          Store.save();
-        }
+        const c = Store.getCarWithPaint(CARS[this.garageIndex].id);
+        if (Store.isUnlocked(c.id)) { Store.state.selectedCarId = c.id; Store.save(); }
         this.engine.setShowroomCar(c);
         this.renderGarage();
       };
       document.getElementById("btn-upgrade-car").onclick = () => {
         const c = CARS[this.garageIndex];
         if (!Store.isUnlocked(c.id)) {
-          if (Store.unlockCar(c.id)) {
-            Sound.playUpgrade();
-            this.updateCurrencies();
-            this.renderGarage();
-          }
+          if (Store.unlockCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
           return;
         }
-        if (Store.upgradeCar(c.id)) {
-          Sound.playUpgrade();
-          this.updateCurrencies();
-          this.renderGarage();
-        }
+        if (Store.upgradeCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
       };
       document.getElementById("btn-garage-play").onclick = () => {
         const c = CARS[this.garageIndex];
         Sound.playClick();
         if (!Store.isUnlocked(c.id)) {
-          if (Store.unlockCar(c.id)) {
-            Sound.playUpgrade();
-            this.updateCurrencies();
-            this.renderGarage();
-          } else {
-            this.showToast("NEED MORE COINS");
-          }
+          if (Store.unlockCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
+          else this.showToast("NEED MORE COINS");
           return;
         }
         Store.state.selectedCarId = c.id;
@@ -780,174 +729,72 @@
         this.startNewRace();
       };
 
-      // Spin Wheel & Daily
-      document.getElementById("btn-spin-free").onclick = () => this.triggerSpin(false);
-      document.getElementById("btn-spin-ad").onclick = () => {
+      // Unified In-Race Pause / Settings / Track-Select Overlay
+      document.getElementById("btn-race-pause").onclick = () => {
         Sound.playClick();
-        Ads.showRewarded("spin", () => this.triggerSpin(true));
+        this.paused = true;
+        Sound.updateEngine(0, false, false, "asphalt");
+        this._syncToggles();
+        this.renderQuickTrackPicker();
+        open("modal-pause");
       };
+      document.getElementById("btn-pause-resume").onclick = () => { Sound.playClick(); this.paused = false; close("modal-pause"); };
+      document.getElementById("btn-pause-restart").onclick = () => { Sound.playClick(); close("modal-pause"); this.startNewRace(); };
+      document.getElementById("btn-pause-garage").onclick = () => { Sound.playClick(); close("modal-pause"); this.setScreen("garage"); };
+      document.getElementById("btn-pause-menu").onclick = () => { Sound.playClick(); close("modal-pause"); this.setScreen("menu"); };
+
+      // Crash / Finish / Spin / Daily / Rate / Exit
+      document.getElementById("btn-spin-free").onclick = () => this.triggerSpin(false);
+      document.getElementById("btn-spin-ad").onclick = () => { Sound.playClick(); Ads.showRewarded("spin", () => this.triggerSpin(true)); };
       document.getElementById("btn-claim-daily").onclick = () => {
         const reward = Store.claimDaily();
-        if (reward) {
-          Sound.playVictory();
-          this.updateCurrencies();
-          this.updateBadges();
-          this.openDailyModal();
-          this.showToast(`+${reward.coins} COINS`);
-        }
+        if (reward) { Sound.playVictory(); this.updateCurrencies(); this.updateBadges(); this.openDailyModal(); this.showToast(`+${reward.coins} COINS`); }
       };
-
-      // Settings Toggles
-      document.getElementById("toggle-sound").onclick = () => {
-        Store.state.soundEnabled = !Store.state.soundEnabled;
-        Store.save();
-        Sound.syncMute();
-        this._syncSettingsUI();
-        if (Store.state.soundEnabled) Sound.playClick();
-      };
-      document.getElementById("toggle-vibe").onclick = () => {
-        Store.state.vibrationEnabled = !Store.state.vibrationEnabled;
-        Store.save();
-        this._syncSettingsUI();
-        if (Store.state.vibrationEnabled) Sound.vibrate(40);
-      };
-
-      // Rate Us confirm
       document.getElementById("btn-rate-submit").onclick = () => {
-        if (!Store.state.ratedApp) {
-          Store.state.ratedApp = true;
-          Store.addStars(5);
-          this.updateCurrencies();
-        }
+        if (!Store.state.ratedApp) { Store.state.ratedApp = true; Store.addStars(5); this.updateCurrencies(); }
         Sound.playVictory();
         close("modal-rate");
         this.showToast("THANKS! +5 STARS");
       };
-
-      // Race Pause & Modals
-      document.getElementById("btn-race-pause").onclick = () => {
-        Sound.playClick();
-        this.paused = true;
-        Sound.updateEngine(0, false, false);
-        open("modal-pause");
-      };
-      document.getElementById("btn-pause-resume").onclick = () => {
-        Sound.playClick();
-        this.paused = false;
-        close("modal-pause");
-      };
-      document.getElementById("btn-pause-restart").onclick = () => {
-        Sound.playClick();
-        close("modal-pause");
-        this.startNewRace();
-      };
-      document.getElementById("btn-pause-garage").onclick = () => {
-        Sound.playClick();
-        close("modal-pause");
-        this.setScreen("garage");
-      };
-      document.getElementById("btn-pause-menu").onclick = () => {
-        Sound.playClick();
-        close("modal-pause");
-        this.setScreen("menu");
-      };
-
-      // Crash / Revive Modal
       document.getElementById("btn-crash-revive").onclick = () => {
         Sound.playClick();
         close("modal-crash");
-        Ads.showRewarded(
-          "revive",
-          () => {
-            if (!this.race) return;
-            this.race.revivedOnce = true;
-            this.race.ended = false;
-            this.race.health = 100;
-            this.race.nitro = 100;
-            this.race.hitCooldown = 2.0;
-            this.race.speedMs = Math.max(28, this.race.maxSpeedMs * 0.72);
-            Sound.startEngine();
-            this.showToast("REVIVED! SHIELD ON");
-          },
-          () => {
-            open("modal-crash");
-          }
-        );
+        Ads.showRewarded("revive", () => {
+          if (!this.race) return;
+          this.race.revivedOnce = true;
+          this.race.ended = false;
+          this.race.health = 100;
+          this.race.nitro = 100;
+          this.race.hitCooldown = 2.0;
+          this.race.speedMs = Math.max(28, this.race.maxSpeedMs * 0.72);
+          Sound.startEngine();
+          this.showToast("REVIVED!");
+        }, () => open("modal-crash"));
       };
-      document.getElementById("btn-crash-restart").onclick = () => {
-        Sound.playClick();
-        close("modal-crash");
-        this.startNewRace();
-      };
-      document.getElementById("btn-crash-menu").onclick = () => {
-        Sound.playClick();
-        close("modal-crash");
-        this.setScreen("menu");
-      };
-
-      // Finish Modal
-      document.getElementById("btn-finish-again").onclick = () => {
-        Sound.playClick();
-        close("modal-finish");
-        this.startNewRace();
-      };
-      document.getElementById("btn-finish-garage").onclick = () => {
-        Sound.playClick();
-        close("modal-finish");
-        this.setScreen("garage");
-      };
-      document.getElementById("btn-finish-menu").onclick = () => {
-        Sound.playClick();
-        close("modal-finish");
-        this.setScreen("menu");
-      };
-
-      document.getElementById("btn-exit-confirm").onclick = () => {
-        close("modal-exit");
-        if (window.AndroidBridge && typeof window.AndroidBridge.closeApp === "function") {
-          window.AndroidBridge.closeApp();
-        } else {
-          this.showToast("CLOSE TAB TO EXIT");
-        }
-      };
-    },
-
-    _syncSettingsUI() {
-      const sBtn = document.getElementById("toggle-sound");
-      const vBtn = document.getElementById("toggle-vibe");
-      sBtn.textContent = Store.state.soundEnabled ? "ON" : "OFF";
-      sBtn.className = "toggle-btn " + (Store.state.soundEnabled ? "on" : "off");
-      vBtn.textContent = Store.state.vibrationEnabled ? "ON" : "OFF";
-      vBtn.className = "toggle-btn " + (Store.state.vibrationEnabled ? "on" : "off");
+      document.getElementById("btn-crash-restart").onclick = () => { Sound.playClick(); close("modal-crash"); this.startNewRace(); };
+      document.getElementById("btn-crash-menu").onclick = () => { Sound.playClick(); close("modal-crash"); this.setScreen("menu"); };
+      document.getElementById("btn-finish-again").onclick = () => { Sound.playClick(); close("modal-finish"); this.startNewRace(); };
+      document.getElementById("btn-finish-garage").onclick = () => { Sound.playClick(); close("modal-finish"); this.setScreen("garage"); };
+      document.getElementById("btn-finish-menu").onclick = () => { Sound.playClick(); close("modal-finish"); this.setScreen("menu"); };
+      document.getElementById("btn-exit-confirm").onclick = () => { close("modal-exit"); this.showToast("CLOSE TAB TO EXIT"); };
     },
 
     _bindControls() {
       const bindHold = (id, key) => {
         const el = document.getElementById(id);
         if (!el) return;
-        const down = (e) => {
-          e.preventDefault();
-          this.input[key] = true;
-          el.classList.add(key === "nitro" ? "active" : "pressed");
-          Sound.ensureContext();
-        };
-        const up = (e) => {
-          e.preventDefault();
-          this.input[key] = false;
-          el.classList.remove("pressed", "active");
-        };
+        const down = (e) => { e.preventDefault(); this.input[key] = true; el.classList.add("pressed"); Sound.ensureContext(); };
+        const up = (e) => { e.preventDefault(); this.input[key] = false; el.classList.remove("pressed"); };
         el.addEventListener("pointerdown", down);
         el.addEventListener("pointerup", up);
         el.addEventListener("pointercancel", up);
         el.addEventListener("pointerleave", up);
       };
-
       bindHold("ctrl-left", "left");
       bindHold("ctrl-right", "right");
       bindHold("ctrl-brake", "brake");
       bindHold("ctrl-nitro", "nitro");
 
-      // Keyboard support for desktop/browser testing
       window.addEventListener("keydown", (e) => {
         if (this.screen !== "race") return;
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.input.left = true;
@@ -973,7 +820,9 @@
       }
       if (this.screen === "race") {
         this.paused = true;
-        Sound.updateEngine(0, false, false);
+        Sound.updateEngine(0, false, false, "asphalt");
+        this._syncToggles();
+        this.renderQuickTrackPicker();
         document.getElementById("modal-pause").classList.remove("hidden");
         return true;
       }
@@ -985,6 +834,7 @@
     }
   };
 
+  window.ApexDriveApp = App;
   window.EpicDriveApp = App;
   document.addEventListener("DOMContentLoaded", () => App.init());
 })();

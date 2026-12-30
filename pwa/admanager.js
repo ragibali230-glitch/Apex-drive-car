@@ -1,11 +1,11 @@
-/* Epic Drive Car — Balanced AdMob Integration Hooks (window.AdManager) */
+/* Apex Drive Car — Compact Balanced AdManager (36px Banner + 5-Race Interstitial + Rewarded Ads) */
 (function () {
   "use strict";
 
   const INTERSTITIAL_INTERVAL = 5;
 
   const AdManager = {
-    bannerHeightPx: 54,
+    bannerHeightPx: 36,
     _activeTimer: null,
 
     init() {
@@ -29,7 +29,7 @@
     showInterstitial(onComplete) {
       this._openAdModal({
         title: "SPONSORED BREAK",
-        subtitle: "Race milestone reached! Continuing in a moment...",
+        subtitle: "Apex Drive Car milestone reached! Continuing shortly...",
         durationSec: 3,
         isRewarded: false,
         rewardLabel: "Continue",

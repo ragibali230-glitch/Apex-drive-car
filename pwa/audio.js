@@ -1,4 +1,4 @@
-/* Epic Drive Car — Pure Web Audio API Sound Engine (Zero External MP3s) */
+/* Apex Drive Car — Web Audio API Sound Engine (Engine, Nitro, Mud/Water Splash, SFX) */
 (function () {
   "use strict";
 
@@ -12,9 +12,10 @@
       this.engineGain = null;
       this.nitroGain = null;
       this.nitroFilter = null;
+      this.splashGain = null;
+      this.splashFilter = null;
       this.noiseBuffer = null;
       this.running = false;
-      this.unlocked = false;
     }
 
     isEnabled() {
@@ -34,7 +35,7 @@
           return;
         }
       } catch (_e) {
-        /* fallback */
+        /* ignore */
       }
       if (navigator.vibrate) {
         try {
@@ -60,14 +61,12 @@
         this.masterGain.gain.value = this.isEnabled() ? 0.5 : 0;
         this.masterGain.connect(this.ctx.destination);
 
-        // Prebuild white noise buffer for nitro whoosh and crash burst
         const len = this.ctx.sampleRate * 1.5;
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) {
           data[i] = Math.random() * 2 - 1;
         }
-        this.unlocked = true;
       } catch (_e) {
         this.ctx = null;
       }
@@ -76,8 +75,7 @@
 
     syncMute() {
       if (this.masterGain && this.ctx) {
-        const target = this.isEnabled() ? 0.5 : 0;
-        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
+        this.masterGain.gain.setTargetAtTime(this.isEnabled() ? 0.5 : 0, this.ctx.currentTime, 0.04);
       }
     }
 
@@ -111,21 +109,37 @@
         this.engineOsc1.start();
         this.engineOsc2.start();
 
-        // Continuous nitro noise channel
-        const noiseSrc = ctx.createBufferSource();
-        noiseSrc.buffer = this.noiseBuffer;
-        noiseSrc.loop = true;
+        // Nitro whoosh noise bus
+        const nitroSrc = ctx.createBufferSource();
+        nitroSrc.buffer = this.noiseBuffer;
+        nitroSrc.loop = true;
         this.nitroFilter = ctx.createBiquadFilter();
         this.nitroFilter.type = "bandpass";
-        this.nitroFilter.frequency.value = 780;
+        this.nitroFilter.frequency.value = 820;
         this.nitroFilter.Q.value = 1.2;
         this.nitroGain = ctx.createGain();
         this.nitroGain.gain.value = 0.0;
-        noiseSrc.connect(this.nitroFilter);
+        nitroSrc.connect(this.nitroFilter);
         this.nitroFilter.connect(this.nitroGain);
         this.nitroGain.connect(this.masterGain);
-        noiseSrc.start();
-        this._nitroSrc = noiseSrc;
+        nitroSrc.start();
+        this._nitroSrc = nitroSrc;
+
+        // Mud / shallow water continuous tire splash bed
+        const splashSrc = ctx.createBufferSource();
+        splashSrc.buffer = this.noiseBuffer;
+        splashSrc.loop = true;
+        this.splashFilter = ctx.createBiquadFilter();
+        this.splashFilter.type = "bandpass";
+        this.splashFilter.frequency.value = 1400;
+        this.splashFilter.Q.value = 0.85;
+        this.splashGain = ctx.createGain();
+        this.splashGain.gain.value = 0.0;
+        splashSrc.connect(this.splashFilter);
+        this.splashFilter.connect(this.splashGain);
+        this.splashGain.connect(this.masterGain);
+        splashSrc.start();
+        this._splashSrc = splashSrc;
 
         this.running = true;
       } catch (_e) {
@@ -133,16 +147,16 @@
       }
     }
 
-    updateEngine(speedRatio, isNitro, isBraking) {
+    updateEngine(speedRatio, isNitro, isBraking, surface) {
       if (!this.running || !this.ctx || !this.engineOsc1) return;
       const t = this.ctx.currentTime;
       if (!this.isEnabled()) {
         this.engineGain.gain.setTargetAtTime(0, t, 0.05);
         this.nitroGain.gain.setTargetAtTime(0, t, 0.05);
+        if (this.splashGain) this.splashGain.gain.setTargetAtTime(0, t, 0.05);
         return;
       }
       const sr = Math.max(0, Math.min(1.4, speedRatio));
-      // Simulated gear pitch modulation for sporty feel
       const gearMod = (sr * 3.2) % 1;
       const baseFreq = 58 + sr * 145 + gearMod * 36 + (isNitro ? 42 : 0) - (isBraking ? 14 : 0);
       this.engineOsc1.frequency.setTargetAtTime(Math.max(48, baseFreq), t, 0.06);
@@ -154,31 +168,39 @@
         this.nitroGain.gain.setTargetAtTime(isNitro ? 0.28 : 0.0, t, 0.07);
         this.nitroFilter.frequency.setTargetAtTime(isNitro ? 1150 + sr * 600 : 600, t, 0.08);
       }
+
+      if (this.splashGain && this.splashFilter) {
+        if (surface === "river") {
+          this.splashFilter.frequency.setTargetAtTime(1650 + sr * 1200, t, 0.09);
+          this.splashGain.gain.setTargetAtTime(Math.min(0.24, sr * 0.18), t, 0.09);
+        } else if (surface === "mud") {
+          this.splashFilter.frequency.setTargetAtTime(420 + sr * 380, t, 0.09);
+          this.splashGain.gain.setTargetAtTime(Math.min(0.2, sr * 0.15), t, 0.09);
+        } else {
+          this.splashGain.gain.setTargetAtTime(0.0, t, 0.08);
+        }
+      }
     }
 
     stopEngine() {
       if (!this.running) return;
       try {
-        if (this.engineOsc1) {
-          this.engineOsc1.stop();
-          this.engineOsc1.disconnect();
-        }
-        if (this.engineOsc2) {
-          this.engineOsc2.stop();
-          this.engineOsc2.disconnect();
-        }
-        if (this._nitroSrc) {
-          this._nitroSrc.stop();
-          this._nitroSrc.disconnect();
-        }
+        [this.engineOsc1, this.engineOsc2, this._nitroSrc, this._splashSrc].forEach((n) => {
+          if (n) {
+            n.stop();
+            n.disconnect();
+          }
+        });
       } catch (_e) {
         /* ignore */
       }
       this.engineOsc1 = null;
       this.engineOsc2 = null;
       this._nitroSrc = null;
+      this._splashSrc = null;
       this.engineGain = null;
       this.nitroGain = null;
+      this.splashGain = null;
       this.running = false;
     }
 
@@ -190,8 +212,8 @@
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(520, t);
-      osc.frequency.exponentialRampToValueAtTime(280, t + 0.05);
+      osc.frequency.setValueAtTime(560, t);
+      osc.frequency.exponentialRampToValueAtTime(300, t + 0.05);
       g.gain.setValueAtTime(0.16, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
       osc.connect(g);
@@ -223,8 +245,7 @@
       const ctx = this.ensureContext();
       if (!ctx) return;
       const t = ctx.currentTime;
-      const notes = [659.25, 987.77, 1318.5];
-      notes.forEach((freq, i) => {
+      [659.25, 987.77, 1318.5].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = "triangle";
@@ -269,7 +290,6 @@
       if (!ctx) return;
       const t = ctx.currentTime;
 
-      // Low punchy thud
       const osc = ctx.createOscillator();
       const og = ctx.createGain();
       osc.type = "sine";
@@ -282,7 +302,6 @@
       osc.start(t);
       osc.stop(t + 0.38);
 
-      // Metallic crunch burst
       if (this.noiseBuffer) {
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
@@ -306,8 +325,7 @@
       const ctx = this.ensureContext();
       if (!ctx) return;
       const t = ctx.currentTime;
-      const chord = [523.25, 659.25, 783.99, 1046.5];
-      chord.forEach((freq, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = "triangle";

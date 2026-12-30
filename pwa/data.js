@@ -1,180 +1,237 @@
-/* Epic Drive Car — Game Data & Persistent Store (localStorage) */
+/* Apex Drive Car — Game Data, 4 Daytime Environments, Color Palette & localStorage Store */
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "epic_drive_car_save_v1";
+  const STORAGE_KEY = "apex_drive_car_save_v2";
+
+  const CAR_COLORS = [
+    { id: "red", name: "Racing Red", hex: "#e01a22", metalness: 0.85, roughness: 0.17 },
+    { id: "orange", name: "Sunset Orange", hex: "#ff6a00", metalness: 0.86, roughness: 0.16 },
+    { id: "blue", name: "Electric Blue", hex: "#0077ff", metalness: 0.9, roughness: 0.15 },
+    { id: "green", name: "Emerald Green", hex: "#00b862", metalness: 0.84, roughness: 0.18 },
+    { id: "white", name: "Pearl White", hex: "#f0f4ff", metalness: 0.58, roughness: 0.14 },
+    { id: "black", name: "Matte Black", hex: "#1a1d24", metalness: 0.35, roughness: 0.55 }
+  ];
 
   const CARS = [
     {
-      id: "viper",
-      name: "VIPER GT-X",
-      brand: "OBS-RS",
+      id: "apex_gt",
+      name: "APEX GT-R",
+      brand: "SUPERCOUPE",
       price: 0,
-      color: "#141821",
-      secondaryColor: "#ff6a00",
-      caliperColor: "#ff6a00",
-      metalness: 0.9,
+      color: "#ff6a00",
+      defaultColorId: "orange",
+      secondaryColor: "#141820",
+      caliperColor: "#ff2a2a",
+      metalness: 0.86,
       roughness: 0.16,
       spoilerStyle: "gt",
       bodyStyle: "coupe",
-      baseStats: { speed: 72, handling: 76, grip: 74, torque: 70 },
-      maxSpeedKmh: 288
+      baseStats: { speed: 78, handling: 80, grip: 76, torque: 74 },
+      maxSpeedKmh: 298
     },
     {
-      id: "solaris",
+      id: "solaris_sv",
       name: "SOLARIS SV",
-      brand: "LAMB-V",
+      brand: "TRACK WEDGE",
       price: 600,
-      color: "#f5c400",
-      secondaryColor: "#181a20",
-      caliperColor: "#ff3b30",
+      color: "#e01a22",
+      defaultColorId: "red",
+      secondaryColor: "#111318",
+      caliperColor: "#ffd000",
       metalness: 0.85,
-      roughness: 0.18,
+      roughness: 0.16,
       spoilerStyle: "wide",
       bodyStyle: "wedge",
-      baseStats: { speed: 80, handling: 78, grip: 80, torque: 78 },
-      maxSpeedKmh: 308
+      baseStats: { speed: 84, handling: 82, grip: 82, torque: 80 },
+      maxSpeedKmh: 316
     },
     {
-      id: "azure",
-      name: "AZURE PHANTOM",
-      brand: "BUGA-X",
-      price: 1200,
+      id: "trail_blazer",
+      name: "TITAN 4X4",
+      brand: "OFF-ROAD SUV",
+      price: 900,
+      color: "#00b862",
+      defaultColorId: "green",
+      secondaryColor: "#1d222b",
+      caliperColor: "#ff6a00",
+      metalness: 0.62,
+      roughness: 0.28,
+      spoilerStyle: "rack",
+      bodyStyle: "suv",
+      baseStats: { speed: 76, handling: 84, grip: 94, torque: 92 },
+      maxSpeedKmh: 286
+    },
+    {
+      id: "azure_hyper",
+      name: "AZURE V12",
+      brand: "HYPERCAR",
+      price: 1600,
       color: "#0077ff",
-      secondaryColor: "#00f0ff",
-      caliperColor: "#00f0ff",
-      metalness: 0.92,
+      defaultColorId: "blue",
+      secondaryColor: "#0a1628",
+      caliperColor: "#00e5ff",
+      metalness: 0.9,
       roughness: 0.14,
       spoilerStyle: "ducktail",
       bodyStyle: "hyper",
-      baseStats: { speed: 86, handling: 82, grip: 84, torque: 84 },
-      maxSpeedKmh: 326
-    },
-    {
-      id: "crimson",
-      name: "CRIMSON APEX",
-      brand: "FERR-Z",
-      price: 2000,
-      color: "#e01a22",
-      secondaryColor: "#141418",
-      caliperColor: "#ffd000",
-      metalness: 0.88,
-      roughness: 0.15,
-      spoilerStyle: "gt",
-      bodyStyle: "wedge",
-      baseStats: { speed: 91, handling: 88, grip: 86, torque: 89 },
+      baseStats: { speed: 91, handling: 87, grip: 86, torque: 88 },
       maxSpeedKmh: 342
     },
     {
-      id: "hyperion",
+      id: "hyperion_w16",
       name: "HYPERION W16",
-      brand: "KOEN-E",
-      price: 3500,
+      brand: "APEX EDITION",
+      price: 2800,
       color: "#f0f4ff",
-      secondaryColor: "#ffaa00",
+      defaultColorId: "white",
+      secondaryColor: "#141821",
       caliperColor: "#ffaa00",
-      metalness: 0.82,
-      roughness: 0.12,
+      metalness: 0.72,
+      roughness: 0.14,
       spoilerStyle: "twin",
       bodyStyle: "hyper",
       baseStats: { speed: 96, handling: 94, grip: 95, torque: 96 },
-      maxSpeedKmh: 365
+      maxSpeedKmh: 368
     }
   ];
 
   const ENVIRONMENTS = [
     {
-      id: "neon",
-      name: "NEON NIGHT CITY",
-      badge: "NIGHT",
-      description: "Reflective wet asphalt, glowing pink & cyan billboards, skyscraper horizon.",
-      skyTop: "#090624",
-      skyMid: "#200b4d",
-      skyBottom: "#5c176d",
-      fogColor: "#1d0c3b",
-      fogNear: 55,
-      fogFar: 240,
-      roadColor: "#151726",
-      shoulderColor: "#1b1033",
-      stripeColor: "#00f0ff",
-      accentColor: "#ff2e93",
-      accentAlt: "#00f0ff",
-      sunColor: "#ff2e93",
-      sunY: 0.18,
-      groundColor: "#0d0821",
-      ambientIntensity: 0.65,
-      hemiSky: "#6f42c1",
-      hemiGround: "#160826",
-      dirColor: "#a8e6ff",
-      dirIntensity: 1.05,
-      distanceMeters: 2200,
-      previewGradient: "linear-gradient(135deg, #0b0628 0%, #3d0f66 55%, #ff2e93 100%)"
-    },
-    {
       id: "mountain",
-      name: "MOUNTAIN HIGHWAY",
-      badge: "DAY",
-      description: "Bright alpine sky, crisp dashed asphalt, pine forests & snowy peaks.",
-      skyTop: "#1f78c8",
-      skyMid: "#5bb2f0",
-      skyBottom: "#d8eeff",
-      fogColor: "#b8dcfa",
-      fogNear: 75,
-      fogFar: 320,
-      roadColor: "#2d3138",
-      shoulderColor: "#63725b",
-      stripeColor: "#f7f7f7",
-      accentColor: "#ffb703",
-      accentAlt: "#3b82f6",
-      sunColor: "#fff4cf",
-      sunY: 0.45,
-      groundColor: "#396e3c",
-      ambientIntensity: 0.85,
-      hemiSky: "#b7e1ff",
-      hemiGround: "#3b5932",
-      dirColor: "#fff6dc",
-      dirIntensity: 1.75,
+      name: "SUNNY MOUNTAIN",
+      shortName: "Mountain",
+      badge: "HIGHWAY",
+      surface: "asphalt",
+      description: "Clean asphalt highway, crisp white lines, green pine hills & snowy peaks.",
+      skyTop: "#1a75d2",
+      skyMid: "#5bb5f7",
+      skyBottom: "#d8f0ff",
+      fogColor: "#b9dffa",
+      fogNear: 90,
+      fogFar: 360,
+      roadColor: "#2f353d",
+      shoulderColor: "#638554",
+      stripeColor: "#ffffff",
+      accentColor: "#ffffff",
+      accentAlt: "#d94126",
+      sunColor: "#fff8db",
+      sunY: 0.42,
+      groundColor: "#3c7a42",
+      ambientIntensity: 0.92,
+      hemiSky: "#cbe9ff",
+      hemiGround: "#476938",
+      dirColor: "#fff6dd",
+      dirIntensity: 1.85,
       distanceMeters: 2400,
-      previewGradient: "linear-gradient(135deg, #1d70b8 0%, #6cbcf5 55%, #e8f5ff 100%)"
+      bumpFactor: 0.0,
+      splashColor: null,
+      previewGradient: "linear-gradient(135deg, #1b72c9 0%, #6ac2fa 58%, #eaf6ff 100%)"
     },
     {
-      id: "sunset",
-      name: "SUNSET BEACH COAST",
-      badge: "SUNSET",
-      description: "Golden-hour ocean horizon, palm trees lining the highway & coast billboards.",
-      skyTop: "#2c1b59",
-      skyMid: "#c94b4b",
-      skyBottom: "#ffbd59",
-      fogColor: "#f08a5d",
-      fogNear: 65,
-      fogFar: 280,
-      roadColor: "#26252c",
-      shoulderColor: "#d9b077",
-      stripeColor: "#ffd166",
-      accentColor: "#ff7b00",
-      accentAlt: "#00d4ff",
-      sunColor: "#ffe07a",
-      sunY: 0.22,
-      groundColor: "#147299",
-      ambientIntensity: 0.78,
-      hemiSky: "#ffb36b",
-      hemiGround: "#294d66",
-      dirColor: "#ffd08a",
-      dirIntensity: 1.55,
+      id: "beach",
+      name: "BEACH COAST",
+      shortName: "Beach",
+      badge: "COAST",
+      surface: "asphalt",
+      description: "Bright golden daylight, turquoise ocean, warm sand & swaying palm trees.",
+      skyTop: "#0e85d6",
+      skyMid: "#4ec2f2",
+      skyBottom: "#ffe9b8",
+      fogColor: "#cceeff",
+      fogNear: 85,
+      fogFar: 340,
+      roadColor: "#353a42",
+      shoulderColor: "#ebd09c",
+      stripeColor: "#fffae0",
+      accentColor: "#ffd166",
+      accentAlt: "#00b4d8",
+      sunColor: "#fff2a8",
+      sunY: 0.36,
+      groundColor: "#1499b5",
+      ambientIntensity: 0.94,
+      hemiSky: "#bfefff",
+      hemiGround: "#b89f6e",
+      dirColor: "#fff0c2",
+      dirIntensity: 1.9,
       distanceMeters: 2500,
-      previewGradient: "linear-gradient(135deg, #331954 0%, #d4513b 52%, #ffcb5c 100%)"
+      bumpFactor: 0.0,
+      splashColor: null,
+      previewGradient: "linear-gradient(135deg, #0096c7 0%, #48cae4 55%, #f4d35e 100%)"
+    },
+    {
+      id: "mud",
+      name: "OFF-ROAD MUD",
+      shortName: "Mud Trail",
+      badge: "DIRT",
+      surface: "mud",
+      description: "Rugged brown dirt & mud trail, bumps, boulders, forest trees & mud splashes.",
+      skyTop: "#3385c6",
+      skyMid: "#7ec0e6",
+      skyBottom: "#e8f2dc",
+      fogColor: "#cbd8c2",
+      fogNear: 75,
+      fogFar: 300,
+      roadColor: "#634329",
+      shoulderColor: "#4f6b32",
+      stripeColor: "#8c6541",
+      accentColor: "#422b18",
+      accentAlt: "#7a5230",
+      sunColor: "#fff1c7",
+      sunY: 0.38,
+      groundColor: "#4a6e34",
+      ambientIntensity: 0.88,
+      hemiSky: "#d4ebff",
+      hemiGround: "#4f3822",
+      dirColor: "#ffefd1",
+      dirIntensity: 1.75,
+      distanceMeters: 2100,
+      bumpFactor: 1.0,
+      splashColor: "#5c3b1e",
+      previewGradient: "linear-gradient(135deg, #4b6e32 0%, #7d522e 55%, #c29b61 100%)"
+    },
+    {
+      id: "river",
+      name: "RIVER CROSSING",
+      shortName: "River",
+      badge: "WATER",
+      surface: "river",
+      description: "Bright rocky riverbed road with shimmering shallow water & tire splashes.",
+      skyTop: "#1b80d4",
+      skyMid: "#62bef5",
+      skyBottom: "#e1f7ff",
+      fogColor: "#c5eafa",
+      fogNear: 80,
+      fogFar: 310,
+      roadColor: "#2f7fa3",
+      shoulderColor: "#8f8c7d",
+      stripeColor: "#8be0f7",
+      accentColor: "#6d706b",
+      accentAlt: "#c7f2ff",
+      sunColor: "#fffce3",
+      sunY: 0.4,
+      groundColor: "#2a6e3f",
+      ambientIntensity: 0.96,
+      hemiSky: "#d4f2ff",
+      hemiGround: "#3b6e80",
+      dirColor: "#ffffff",
+      dirIntensity: 1.9,
+      distanceMeters: 2200,
+      bumpFactor: 0.45,
+      splashColor: "#b8f2ff",
+      previewGradient: "linear-gradient(135deg, #0077b6 0%, #48cae4 55%, #caf0f8 100%)"
     }
   ];
 
   const WHEEL_SLICES = [
-    { label: "50", coins: 50, color: "#1f2937" },
-    { label: "150", coins: 150, color: "#ff6a00" },
-    { label: "100", coins: 100, color: "#0ea5e9" },
+    { label: "50", coins: 50, color: "#0284c7" },
+    { label: "150", coins: 150, color: "#f97316" },
+    { label: "100", coins: 100, color: "#10b981" },
     { label: "300", coins: 300, color: "#eab308" },
-    { label: "75", coins: 75, color: "#6d28d9" },
-    { label: "500", coins: 500, color: "#10b981" },
+    { label: "75", coins: 75, color: "#6366f1" },
+    { label: "500", coins: 500, color: "#059669" },
     { label: "120", coins: 120, color: "#ef4444" },
-    { label: "200", coins: 200, color: "#f97316" }
+    { label: "200", coins: 200, color: "#f59e0b" }
   ];
 
   const DAILY_REWARDS = [
@@ -188,17 +245,18 @@
   ];
 
   const DEFAULT_SAVE = {
-    coins: 850,
+    coins: 950,
     stars: 12,
-    unlockedCars: ["viper"],
-    selectedCarId: "viper",
-    selectedEnvId: "neon",
+    unlockedCars: ["apex_gt"],
+    selectedCarId: "apex_gt",
+    selectedEnvId: "mountain",
+    carColors: {},
     upgrades: {
-      viper: { speed: 1, handling: 1, grip: 1, torque: 1 },
-      solaris: { speed: 0, handling: 0, grip: 0, torque: 0 },
-      azure: { speed: 0, handling: 0, grip: 0, torque: 0 },
-      crimson: { speed: 0, handling: 0, grip: 0, torque: 0 },
-      hyperion: { speed: 0, handling: 0, grip: 0, torque: 0 }
+      apex_gt: { speed: 1, handling: 1, grip: 1, torque: 1 },
+      solaris_sv: { speed: 0, handling: 0, grip: 0, torque: 0 },
+      trail_blazer: { speed: 0, handling: 0, grip: 0, torque: 0 },
+      azure_hyper: { speed: 0, handling: 0, grip: 0, torque: 0 },
+      hyperion_w16: { speed: 0, handling: 0, grip: 0, torque: 0 }
     },
     racesCompleted: 0,
     bestTimes: {},
@@ -208,7 +266,7 @@
     soundEnabled: true,
     vibrationEnabled: true,
     ratedApp: false,
-    version: "v1.0.0"
+    version: "v2.0.0"
   };
 
   function clone(obj) {
@@ -225,15 +283,22 @@
 
     load() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("epic_drive_car_save_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
           this.state = Object.assign(clone(DEFAULT_SAVE), parsed);
           if (!this.state.upgrades) this.state.upgrades = clone(DEFAULT_SAVE.upgrades);
-          if (!Array.isArray(this.state.unlockedCars) || !this.state.unlockedCars.length) {
-            this.state.unlockedCars = ["viper"];
+          if (!this.state.carColors) this.state.carColors = {};
+          if (!CARS.some((c) => c.id === this.state.selectedCarId)) {
+            this.state.selectedCarId = "apex_gt";
           }
-          if (!this.state.bestTimes) this.state.bestTimes = {};
+          if (!Array.isArray(this.state.unlockedCars) || !this.state.unlockedCars.includes("apex_gt")) {
+            this.state.unlockedCars = ["apex_gt"];
+          }
+          if (!ENVIRONMENTS.some((e) => e.id === this.state.selectedEnvId)) {
+            this.state.selectedEnvId = "mountain";
+          }
+          this.state.version = "v2.0.0";
         }
       } catch (_e) {
         this.state = clone(DEFAULT_SAVE);
@@ -245,8 +310,30 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
       } catch (_e) {
-        /* ignore storage quota errors */
+        /* ignore quota errors */
       }
+    },
+
+    getCarColor(carId) {
+      const car = this.getCar(carId);
+      const colorId = this.state.carColors[carId] || car.defaultColorId || "orange";
+      return CAR_COLORS.find((c) => c.id === colorId) || CAR_COLORS[1];
+    },
+
+    setCarColor(carId, colorId) {
+      if (!CAR_COLORS.some((c) => c.id === colorId)) return;
+      this.state.carColors[carId] = colorId;
+      this.save();
+    },
+
+    getCarWithPaint(carId) {
+      const base = this.getCar(carId);
+      const paint = this.getCarColor(carId);
+      return Object.assign({}, base, {
+        color: paint.hex,
+        metalness: paint.metalness,
+        roughness: paint.roughness
+      });
     },
 
     getCar(id) {
@@ -254,7 +341,7 @@
     },
 
     getSelectedCar() {
-      return this.getCar(this.state.selectedCarId);
+      return this.getCarWithPaint(this.state.selectedCarId);
     },
 
     getEnv(id) {
@@ -288,12 +375,6 @@
       const up = this.getCarUpgrades(carId);
       const total = up.speed + up.handling + up.grip + up.torque;
       return 120 + total * 70;
-    },
-
-    canUpgrade(carId) {
-      const up = this.getCarUpgrades(carId);
-      const maxed = up.speed >= 5 && up.handling >= 5 && up.grip >= 5 && up.torque >= 5;
-      return !maxed && this.state.coins >= this.getUpgradeCost(carId);
     },
 
     upgradeCar(carId) {
@@ -366,6 +447,7 @@
   Store.load();
 
   window.GameData = {
+    CAR_COLORS,
     CARS,
     ENVIRONMENTS,
     WHEEL_SLICES,

@@ -1,23 +1,23 @@
 {
-  "name": "Epic Drive Car",
-  "short_name": "Epic Drive Car",
-  "description": "High-octane 3D mobile racing game with 3 environments, 5 upgradeable sports cars, nitro boost, and Web Audio sound.",
+  "name": "Apex Drive Car",
+  "short_name": "Apex Drive Car",
+  "description": "Bright daylight 3D landscape racing game with 4 terrains, custom car colors, realistic sports & off-road vehicles, nitro boost, and Web Audio SFX.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "any",
-  "background_color": "#060a14",
-  "theme_color": "#ff6a00",
+  "orientation": "landscape",
+  "background_color": "#0b172a",
+  "theme_color": "#0284c7",
   "icons": [
     {
       "src": "./logo.png",
-      "sizes": "192x192",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
       "src": "./logo.png",
-      "sizes": "512x512",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     }
