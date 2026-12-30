@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#060a14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Epic Drive Car" />
+  <title>Epic Drive Car</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Full-Screen 3D Canvas (Three.js + automatic Canvas 3D fallback) -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Speed Lines & Crash Flash Overlays -->
+  <div id="speed-lines"></div>
+  <div id="crash-flash"></div>
+  <div id="floating-toast"></div>
+
+  <!-- ========== MAIN MENU SCREEN ========== -->
+  <section id="screen-menu" class="screen">
+    <div>
+      <header class="top-bar">
+        <button id="btn-menu-exit" class="btn-pill btn-exit" aria-label="Exit Game">✕ EXIT</button>
+        <div class="screen-title">
+          <img src="./logo.png" class="brand-logo-sm" alt="Epic Drive Car" onerror="this.style.display='none'" />
+          <span>MAIN MENU</span>
+        </div>
+        <div class="currency-group">
+          <div class="currency-pill"><span class="star-dot">★</span><span class="js-stars-val">12</span></div>
+          <div class="currency-pill"><span class="coin-dot">🪙</span><span class="js-coins-val">850</span></div>
+          <button id="btn-open-settings" class="btn-icon" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+      <div class="brand-hero">
+        <div class="brand-hero-title">EPIC DRIVE CAR</div>
+        <div class="brand-hero-sub">3D SUPERCAR RACING</div>
+      </div>
+    </div>
+
+    <div class="menu-mid">
+      <div class="float-col">
+        <button id="btn-open-spin" class="float-action" aria-label="Spin Wheel">
+          <span id="badge-spin" class="fa-badge">FREE</span>
+          <span class="fa-icon">🎡</span>
+          <span>SPIN WHEEL</span>
+        </button>
+        <button id="btn-open-daily" class="float-action" aria-label="Daily Reward">
+          <span id="badge-daily" class="fa-badge">NEW</span>
+          <span class="fa-icon">🎁</span>
+          <span>DAILY REWARD</span>
+        </button>
+      </div>
+
+      <div class="float-col" style="align-items: flex-end;">
+        <button id="btn-watch-coins" class="float-action video-cta" aria-label="Watch Video for 200 Coins">
+          <span class="fa-icon">🎬</span>
+          <span>WATCH VIDEO</span>
+          <span class="fa-sub">+200 COINS</span>
+        </button>
+        <button id="btn-menu-play" class="btn-play-glow" aria-label="Play Game">PLAY &raquo;</button>
+      </div>
+    </div>
+
+    <nav class="utility-bar" aria-label="Utility Actions">
+      <button id="btn-rate-us" class="util-btn"><span>⭐</span><span>RATE US</span></button>
+      <button id="btn-resume-race" class="util-btn"><span>▶</span><span>RESUME</span></button>
+      <button id="btn-privacy" class="util-btn"><span>🛡</span><span>PRIVACY</span></button>
+      <button id="btn-more-games" class="util-btn"><span>⊞</span><span>MORE GAMES</span></button>
+    </nav>
+  </section>
+
+  <!-- ========== CAR GARAGE SCREEN ========== -->
+  <section id="screen-garage" class="screen hidden">
+    <header class="top-bar">
+      <button id="btn-garage-back" class="btn-pill" aria-label="Back to Main Menu">← BACK</button>
+      <div class="screen-title"><span>GARAGE</span></div>
+      <div class="currency-group">
+        <div class="currency-pill"><span class="coin-dot">🪙</span><span class="js-coins-val">850</span></div>
+        <button id="btn-garage-settings" class="btn-icon" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="garage-mid">
+      <aside class="spec-panel" aria-label="Vehicle Specs">
+        <div id="spec-car-brand" class="spec-car-brand">OBS-RS</div>
+        <div id="spec-car-name" class="spec-car-name">VIPER GT-X</div>
+
+        <div class="stat-row">
+          <div class="stat-label-line"><span>SPEED</span><span id="stat-val-speed">72</span></div>
+          <div class="stat-track"><div id="stat-bar-speed" class="stat-fill" style="width:72%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label-line"><span>HANDLING</span><span id="stat-val-handling">76</span></div>
+          <div class="stat-track"><div id="stat-bar-handling" class="stat-fill" style="width:76%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label-line"><span>GRIP</span><span id="stat-val-grip">74</span></div>
+          <div class="stat-track"><div id="stat-bar-grip" class="stat-fill" style="width:74%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label-line"><span>TORQUE</span><span id="stat-val-torque">70</span></div>
+          <div class="stat-track"><div id="stat-bar-torque" class="stat-fill" style="width:70%"></div></div>
+        </div>
+
+        <button id="btn-upgrade-car" class="btn-upgrade">UPGRADE • 400 COINS</button>
+      </aside>
+
+      <div class="garage-arrows">
+        <button id="btn-car-prev" class="arrow-btn" aria-label="Previous Car">&lt;</button>
+        <button id="btn-car-next" class="arrow-btn" aria-label="Next Car">&gt;</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div id="garage-env-bar" class="garage-env-bar" aria-label="Select Racing Environment"></div>
+      <div class="garage-bottom">
+        <div id="car-selector-strip" class="car-strip"></div>
+        <button id="btn-garage-play" class="btn-next-yellow">PLAY ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== RACING HUD SCREEN ========== -->
+  <section id="screen-race" class="screen hidden">
+    <div>
+      <div class="race-top-hud">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="minimap-wrap">
+            <canvas id="minimap-canvas" width="96" height="96"></canvas>
+          </div>
+          <div class="health-bar-wrap" aria-label="Vehicle Armor">
+            <div id="health-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="speed-center">
+          <div id="hud-speed" class="speed-num">0</div>
+          <div class="speed-unit">KM/H</div>
+          <div id="hud-timer" class="hud-timer">00:00.00</div>
+          <div class="nitro-meter-wrap" aria-label="Nitro Charge">
+            <div id="nitro-meter-fill"></div>
+          </div>
+        </div>
+
+        <div class="race-right-hud">
+          <div class="rank-row">
+            <div id="hud-rank" class="rank-badge">1/4</div>
+            <button id="btn-race-pause" class="btn-icon" aria-label="Pause Race">❚❚</button>
+          </div>
+          <div id="hud-coins" class="hud-coins">🪙 0</div>
+        </div>
+      </div>
+      <div class="progress-strip">
+        <div id="race-progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="race-controls">
+      <div class="ctrl-cluster">
+        <button id="ctrl-left" class="ctrl-btn" aria-label="Steer Left">◀</button>
+        <button id="ctrl-right" class="ctrl-btn" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="ctrl-cluster">
+        <button id="ctrl-brake" class="ctrl-btn brake" aria-label="Brake">BRAKE</button>
+        <button id="ctrl-nitro" class="ctrl-btn nitro" aria-label="Nitro Boost">⚡<br/>NITRO</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== MODALS ========== -->
+  <!-- Spin Wheel Modal -->
+  <div id="modal-spin" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">DAILY SPIN WHEEL</div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheel-canvas" width="240" height="240"></canvas>
+      </div>
+      <p id="wheel-result-text" class="modal-sub">Ready for your free daily spin!</p>
+      <div class="modal-actions">
+        <button id="btn-spin-free" class="modal-btn primary">SPIN FREE</button>
+        <button id="btn-spin-ad" class="modal-btn green" style="display:none;">🎬 SPIN AGAIN</button>
+        <button class="modal-btn" data-close-modal="modal-spin">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Reward Modal -->
+  <div id="modal-daily" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">DAILY REWARD GIFT</div>
+      <p class="modal-sub">Come back every day for bigger coin &amp; star bonuses!</p>
+      <div id="daily-grid" class="daily-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-claim-daily" class="modal-btn primary">CLAIM GIFT</button>
+        <button class="modal-btn" data-close-modal="modal-daily">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">SETTINGS</div>
+      <div class="setting-row">
+        <span>🔊 SOUND EFFECTS &amp; ENGINE</span>
+        <button id="toggle-sound" class="toggle-btn on">ON</button>
+      </div>
+      <div class="setting-row">
+        <span>📳 VIBRATION &amp; HAPTICS</span>
+        <button id="toggle-vibe" class="toggle-btn on">ON</button>
+      </div>
+      <p class="modal-sub" style="letter-spacing:1.2px;font-weight:700;color:#00e5ff;">Epic Drive Car • v1.0.0</p>
+      <div class="modal-actions">
+        <button class="modal-btn primary" data-close-modal="modal-settings">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="modal-pause" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">RACE PAUSED</div>
+      <div class="modal-actions">
+        <button id="btn-pause-resume" class="modal-btn green">RESUME</button>
+        <button id="btn-pause-restart" class="modal-btn primary">RESTART</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-pause-garage" class="modal-btn">GARAGE</button>
+        <button id="btn-pause-menu" class="modal-btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crash / Revive Modal -->
+  <div id="modal-crash" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title" style="color:#ff4d6a;">CAR WRECKED!</div>
+      <p class="modal-sub">Watch a short video to repair your car and keep your position with full Nitro!</p>
+      <div class="modal-actions">
+        <button id="btn-crash-revive" class="modal-btn green">🎬 REVIVE</button>
+        <button id="btn-crash-restart" class="modal-btn primary">RESTART</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-crash-menu" class="modal-btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finish Modal -->
+  <div id="modal-finish" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="finish-rank-title" class="modal-title" style="color:#ffd000;">VICTORY! 1ST PLACE</div>
+      <div class="result-stats">
+        <div class="result-stat-box">
+          <div id="finish-time" class="result-stat-val">00:42.15</div>
+          <div class="result-stat-lbl">FINISH TIME</div>
+        </div>
+        <div class="result-stat-box">
+          <div id="finish-coins" class="result-stat-val">+320</div>
+          <div class="result-stat-lbl">COINS EARNED</div>
+        </div>
+        <div class="result-stat-box">
+          <div id="finish-nearmiss" class="result-stat-val">3</div>
+          <div class="result-stat-lbl">NEAR MISSES</div>
+        </div>
+        <div class="result-stat-box">
+          <div id="finish-stars" class="result-stat-val">+5 ★</div>
+          <div class="result-stat-lbl">STARS</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-finish-again" class="modal-btn green">RACE AGAIN</button>
+        <button id="btn-finish-garage" class="modal-btn primary">GARAGE</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-finish-menu" class="modal-btn">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rewarded / Interstitial Ad Preview Modal -->
+  <div id="modal-ad-preview" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="ad-modal-title" class="modal-title">REWARDED VIDEO AD</div>
+      <p id="ad-modal-subtitle" class="modal-sub">Complete preview to claim your reward!</p>
+      <div id="ad-modal-countdown" class="ad-countdown-badge">3s</div>
+      <div class="ad-progress-track">
+        <div id="ad-modal-progress"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="ad-modal-claim-btn" class="modal-btn green is-waiting" disabled>Claim Reward</button>
+        <button id="ad-modal-cancel-btn" class="modal-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate Us Modal -->
+  <div id="modal-rate" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">RATE EPIC DRIVE CAR</div>
+      <p class="modal-sub">Enjoying the speed and drift physics? Drop 5 stars to unlock a bonus!</p>
+      <div style="font-size:1.8rem;color:#ffd000;letter-spacing:4px;">★★★★★</div>
+      <div class="modal-actions">
+        <button id="btn-rate-submit" class="modal-btn primary">RATE 5★ (+5 STARS)</button>
+        <button class="modal-btn" data-close-modal="modal-rate">LATER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy Modal -->
+  <div id="modal-privacy" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">PRIVACY POLICY</div>
+      <p class="modal-sub" style="text-align:left;line-height:1.45;">
+        Epic Drive Car stores your coins, stars, unlocked cars, upgrades, and preferences locally on your device using browser storage. No personal account data or contacts are collected.
+      </p>
+      <div class="modal-actions">
+        <button class="modal-btn primary" data-close-modal="modal-privacy">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- More Games Modal -->
+  <div id="modal-more" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">MORE GAMES</div>
+      <p class="modal-sub">Explore upcoming arcade titles from our racing studio.</p>
+      <div class="setting-row"><span>🏍️ Turbo Moto Drift</span><span style="color:#00e5ff;font-size:0.76rem;">SOON</span></div>
+      <div class="setting-row"><span>🏁 Apex Rally 3D</span><span style="color:#00e5ff;font-size:0.76rem;">SOON</span></div>
+      <div class="modal-actions">
+        <button class="modal-btn primary" data-close-modal="modal-more">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit Confirmation Modal -->
+  <div id="modal-exit" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">EXIT GAME?</div>
+      <p class="modal-sub">All unlocked cars, upgrades, stars, and coins are saved automatically.</p>
+      <div class="modal-actions">
+        <button id="btn-exit-confirm" class="modal-btn primary">EXIT</button>
+        <button class="modal-btn" data-close-modal="modal-exit">STAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed 54px Banner Ad Slot (Strictly below UI & controls) -->
+  <footer id="ad-banner-slot" data-ad-unit="banner-54">
+    <div><span class="ad-tag">AD</span><span>Epic Drive Car • Banner Ad Slot (54px)</span></div>
+    <span class="ad-banner-cta">SPONSORED</span>
+  </footer>
+
+  <!-- Three.js loaded via CDN (with seamless Canvas 3D fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" crossorigin="anonymous"></script>
+  <script src="./data.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./admanager.js"></script>
+  <script src="./cars3d.js"></script>
+  <script src="./engine3d.js"></script>
+  <script src="./fallback3d.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
