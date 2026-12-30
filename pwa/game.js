@@ -1,4 +1,4 @@
-/* Apex Drive Car v2.0.0 — Main Controller, Color Picker, 4 Terrains & Minimal HUD */
+/* Apex Drive Car v2.2.0 — Ultra-Clean Studio UI, Visual Track Cards, Fixed Steering & Landscape Lock */
 (function () {
   "use strict";
 
@@ -78,6 +78,16 @@
       requestAnimationFrame((t) => this._loop(t));
     },
 
+    _tryLockLandscape() {
+      try {
+        if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === "function") {
+          window.screen.orientation.lock("landscape").catch(() => {});
+        }
+      } catch (_e) {
+        /* safely ignored when browser denies lock */
+      }
+    },
+
     setScreen(name) {
       this.screen = name;
       this.paused = false;
@@ -126,117 +136,283 @@
       this.toastTimer = setTimeout(() => el.classList.remove("show"), 1250);
     },
 
-    /* ========== GARAGE & 6-COLOR PAINT PICKER ========== */
+    /* ========== PURE WHITE STUDIO GARAGE (ZERO OVERLAYS) ========== */
     renderGarage() {
       const baseCar = CARS[this.garageIndex];
-      const car = Store.getCarWithPaint(baseCar.id);
-      const stats = Store.getEffectiveStats(baseCar.id);
       const unlocked = Store.isUnlocked(baseCar.id);
-      const cost = Store.getUpgradeCost(baseCar.id);
       const activePaint = Store.getCarColor(baseCar.id);
 
-      document.getElementById("spec-car-brand").textContent = car.brand;
-      document.getElementById("spec-car-name").textContent = car.name;
-
-      ["speed", "handling", "grip", "torque"].forEach((key) => {
-        document.getElementById(`stat-val-${key}`).textContent = stats[key];
-        document.getElementById(`stat-bar-${key}`).style.width = `${stats[key]}%`;
-      });
-
-      // Render 6 vibrant color picker swatches
-      const swatches = document.getElementById("color-swatches");
-      swatches.innerHTML = "";
-      CAR_COLORS.forEach((col) => {
-        const b = document.createElement("button");
-        b.className = "color-swatch" + (col.id === activePaint.id ? " active" : "");
-        b.style.background = col.hex;
-        b.title = col.name;
-        b.setAttribute("aria-label", col.name);
-        b.onclick = () => {
-          Sound.playClick();
-          Store.setCarColor(baseCar.id, col.id);
-          if (this.engine && this.engine.repaintShowroomCar) {
-            this.engine.repaintShowroomCar(col);
-          }
-          this.renderGarage();
-        };
-        swatches.appendChild(b);
-      });
-
-      const upBtn = document.getElementById("btn-upgrade-car");
-      if (unlocked) {
-        const up = Store.getCarUpgrades(baseCar.id);
-        const maxed = up.speed >= 5 && up.handling >= 5 && up.grip >= 5 && up.torque >= 5;
-        upBtn.textContent = maxed ? "MAXED OUT" : `UPGRADE • ${cost}`;
-        upBtn.disabled = maxed || Store.state.coins < cost;
-      } else {
-        upBtn.textContent = `UNLOCK • ${car.price}`;
-        upBtn.disabled = Store.state.coins < car.price;
+      const labelEl = document.getElementById("garage-car-label");
+      if (labelEl) {
+        labelEl.textContent = unlocked ? baseCar.name : `${baseCar.name} · ${baseCar.price}`;
       }
 
-      // 4 Daytime Terrain Pills
-      const envBar = document.getElementById("garage-env-bar");
-      envBar.innerHTML = "";
-      ENVIRONMENTS.forEach((env) => {
-        const btn = document.createElement("button");
-        btn.className = "env-pill" + (env.id === Store.state.selectedEnvId ? " active" : "");
-        btn.style.background = env.previewGradient;
-        btn.textContent = env.shortName;
-        btn.onclick = () => {
-          Sound.playClick();
-          Store.state.selectedEnvId = env.id;
-          Store.save();
-          this.renderGarage();
-        };
-        envBar.appendChild(btn);
-      });
+      const swatches = document.getElementById("garage-color-swatches");
+      if (swatches) {
+        swatches.innerHTML = "";
+        CAR_COLORS.forEach((col) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "color-swatch" + (col.id === activePaint.id ? " active" : "");
+          b.style.background = col.hex;
+          b.title = col.name;
+          b.setAttribute("aria-label", col.name);
+          b.onclick = () => {
+            Sound.playClick();
+            Store.setCarColor(baseCar.id, col.id);
+            if (this.engine && this.engine.repaintShowroomCar) {
+              this.engine.repaintShowroomCar(col);
+            }
+            this.renderGarage();
+          };
+          swatches.appendChild(b);
+        });
+      }
 
-      // Horizontal Car Cards
-      const strip = document.getElementById("car-selector-strip");
-      strip.innerHTML = "";
-      CARS.forEach((c, idx) => {
-        const painted = Store.getCarWithPaint(c.id);
-        const isUnl = Store.isUnlocked(c.id);
-        const card = document.createElement("button");
-        card.className = "car-card" + (idx === this.garageIndex ? " active" : "");
-        card.innerHTML = `
-          <div class="car-bar" style="background: linear-gradient(120deg, ${painted.color} 60%, #111827 100%)"></div>
-          <div class="car-card-name">${c.name}</div>
-          <div class="car-card-status ${isUnl ? "" : "locked"}">${isUnl ? (c.id === Store.state.selectedCarId ? "EQUIPPED" : "OWNED") : "🔒 " + c.price}</div>
-        `;
-        card.onclick = () => {
-          Sound.playClick();
-          this.garageIndex = idx;
-          if (isUnl) {
-            Store.state.selectedCarId = c.id;
-            Store.save();
-          }
-          this.engine.setShowroomCar(painted);
-          this.renderGarage();
-        };
-        strip.appendChild(card);
-      });
-
-      document.getElementById("btn-garage-play").textContent = unlocked ? "PLAY ▶" : `BUY ${car.price}`;
+      const playBtn = document.getElementById("btn-garage-play");
+      if (playBtn) {
+        playBtn.textContent = unlocked ? "PLAY ▶" : `BUY ${baseCar.price}`;
+      }
     },
 
-    renderQuickTrackPicker() {
-      const grid = document.getElementById("pause-track-grid");
+    /* ========== VISUAL IMAGE ROAD / TRACK PREVIEW CARDS ========== */
+    _drawTrackThumbnail(canvas, envId) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const hy = h * 0.5;
+
+      // Sky gradient per environment
+      const sky = ctx.createLinearGradient(0, 0, 0, hy);
+      if (envId === "mountain") {
+        sky.addColorStop(0, "#1565c0");
+        sky.addColorStop(0.65, "#64b5f6");
+        sky.addColorStop(1, "#e3f2fd");
+      } else if (envId === "beach") {
+        sky.addColorStop(0, "#0288d1");
+        sky.addColorStop(0.6, "#4fc3f7");
+        sky.addColorStop(1, "#ffe8a3");
+      } else if (envId === "mud") {
+        sky.addColorStop(0, "#2f7ec2");
+        sky.addColorStop(0.7, "#82c0e6");
+        sky.addColorStop(1, "#e8f2dc");
+      } else {
+        sky.addColorStop(0, "#1976d2");
+        sky.addColorStop(0.65, "#6ec6ff");
+        sky.addColorStop(1, "#e1f7ff");
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, hy + 2);
+
+      // Sun disc
+      ctx.fillStyle = envId === "beach" ? "#fff1a8" : "#fffce3";
+      ctx.beginPath();
+      ctx.arc(envId === "beach" ? w * 0.25 : w * 0.78, h * 0.22, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Horizon landscape silhouettes
+      if (envId === "mountain") {
+        // Distant snowy peaks
+        ctx.fillStyle = "#546e87";
+        ctx.beginPath();
+        ctx.moveTo(0, hy);
+        ctx.lineTo(28, 16);
+        ctx.lineTo(58, hy);
+        ctx.lineTo(92, 12);
+        ctx.lineTo(126, hy);
+        ctx.lineTo(148, 22);
+        ctx.lineTo(w, hy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#f8fbff";
+        [[28, 16, 12], [92, 12, 15], [148, 22, 10]].forEach(([px, py, r]) => {
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - r, py + r * 0.9);
+          ctx.lineTo(px + r, py + r * 0.9);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.fillStyle = "#3c7a42";
+        ctx.fillRect(0, hy, w, h - hy);
+        // Pine dots on sides
+        [[18, hy + 6], [34, hy + 10], [128, hy + 8], [144, hy + 5]].forEach(([tx, ty]) => {
+          ctx.fillStyle = "#1b5e20";
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 18);
+          ctx.lineTo(tx - 8, ty);
+          ctx.lineTo(tx + 8, ty);
+          ctx.closePath();
+          ctx.fill();
+        });
+      } else if (envId === "beach") {
+        // Turquoise ocean band on right + sandy shore
+        ctx.fillStyle = "#0ea5d0";
+        ctx.fillRect(0, hy - 3, w, h - hy + 3);
+        ctx.fillStyle = "#ebd09c";
+        ctx.beginPath();
+        ctx.moveTo(0, hy);
+        ctx.lineTo(w * 0.72, hy);
+        ctx.lineTo(w * 0.88, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        // Palm trees
+        [[22, hy + 10, 1], [136, hy + 12, -1]].forEach(([px, py, dir]) => {
+          ctx.strokeStyle = "#7c532c";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.quadraticCurveTo(px + dir * 6, py - 14, px + dir * 4, py - 24);
+          ctx.stroke();
+          ctx.fillStyle = "#2e9e44";
+          [-1, 0, 1].forEach((a) => {
+            ctx.beginPath();
+            ctx.ellipse(px + dir * 4 + a * 8, py - 23 + Math.abs(a) * 2, 9, 3, a * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+      } else if (envId === "mud") {
+        ctx.fillStyle = "#4d7033";
+        ctx.fillRect(0, hy, w, h - hy);
+        // Forest pine cluster
+        for (let i = 0; i < 9; i++) {
+          const tx = i * 20 + 6;
+          if (tx > 58 && tx < 102) continue;
+          ctx.fillStyle = i % 2 === 0 ? "#245420" : "#2f6b27";
+          ctx.beginPath();
+          ctx.moveTo(tx, hy - 18 - (i % 2) * 5);
+          ctx.lineTo(tx - 10, hy + 4);
+          ctx.lineTo(tx + 10, hy + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        // Lush riverbank hills
+        ctx.fillStyle = "#2d7d43";
+        ctx.fillRect(0, hy, w, h - hy);
+        [[18, hy], [42, hy + 3], [120, hy + 2], [142, hy]].forEach(([tx, ty]) => {
+          ctx.fillStyle = "#1b5e2e";
+          ctx.beginPath();
+          ctx.arc(tx, ty - 6, 12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Perspective road / trail / river crossing
+      const topHalf = envId === "mud" ? 11 : 12;
+      const botHalf = envId === "river" ? 56 : 52;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - topHalf, hy);
+      ctx.lineTo(w / 2 + topHalf, hy);
+      ctx.lineTo(w / 2 + botHalf, h);
+      ctx.lineTo(w / 2 - botHalf, h);
+      ctx.closePath();
+
+      if (envId === "mountain" || envId === "beach") {
+        ctx.fillStyle = "#313740";
+        ctx.fill();
+        // Crisp edge lines
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - topHalf + 1, hy);
+        ctx.lineTo(w / 2 - botHalf + 5, h);
+        ctx.moveTo(w / 2 + topHalf - 1, hy);
+        ctx.lineTo(w / 2 + botHalf - 5, h);
+        ctx.stroke();
+        // Center dashed highway stripe
+        ctx.strokeStyle = envId === "beach" ? "#fffae0" : "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(w / 2, hy + 2);
+        ctx.lineTo(w / 2, h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (envId === "mud") {
+        ctx.fillStyle = "#664227";
+        ctx.fill();
+        // Darker tire ruts & mud splash spots
+        ctx.strokeStyle = "#422915";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 4, hy + 2);
+        ctx.lineTo(w / 2 - 22, h);
+        ctx.moveTo(w / 2 + 4, hy + 2);
+        ctx.lineTo(w / 2 + 22, h);
+        ctx.stroke();
+        ctx.fillStyle = "#8a5c36";
+        [[64, 70], [92, 62], [78, 78]].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        // Rocky shallow water crossing with shimmering cyan ripples
+        ctx.fillStyle = "#2986b5";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(210, 248, 255, 0.78)";
+        ctx.lineWidth = 1.6;
+        for (let r = 0; r < 6; r++) {
+          const ry = hy + 6 + r * 7;
+          const span = 8 + r * 6;
+          ctx.beginPath();
+          ctx.moveTo(w / 2 - span, ry);
+          ctx.quadraticCurveTo(w / 2, ry - 2, w / 2 + span, ry);
+          ctx.stroke();
+        }
+        // Bank rocks
+        ctx.fillStyle = "#7b8486";
+        [[48, hy + 18, 5], [112, hy + 22, 6], [30, h - 8, 7], [130, h - 6, 7]].forEach(([rx, ry, rr]) => {
+          ctx.beginPath();
+          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    },
+
+    renderTrackCards(containerId) {
+      const grid = document.getElementById(containerId);
       if (!grid) return;
       grid.innerHTML = "";
       ENVIRONMENTS.forEach((env) => {
-        const btn = document.createElement("button");
-        btn.className = "track-quick-btn" + (env.id === Store.state.selectedEnvId ? " active" : "");
-        btn.style.background = env.previewGradient;
-        btn.textContent = env.shortName;
-        btn.onclick = () => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "track-card" + (env.id === Store.state.selectedEnvId ? " active" : "");
+        card.setAttribute("aria-label", env.name);
+
+        const thumb = document.createElement("canvas");
+        thumb.className = "track-card-canvas";
+        thumb.width = 160;
+        thumb.height = 88;
+        this._drawTrackThumbnail(thumb, env.id);
+
+        const badge = document.createElement("span");
+        badge.className = "track-card-badge";
+        badge.textContent = env.badge;
+
+        const label = document.createElement("span");
+        label.className = "track-card-label";
+        label.textContent = env.shortName;
+
+        card.appendChild(thumb);
+        card.appendChild(badge);
+        card.appendChild(label);
+
+        card.onclick = () => {
           Sound.playClick();
           Store.state.selectedEnvId = env.id;
           Store.save();
-          document.getElementById("modal-pause").classList.add("hidden");
+          this._tryLockLandscape();
+          const settingsModal = document.getElementById("modal-settings");
+          const pauseModal = document.getElementById("modal-pause");
+          if (settingsModal) settingsModal.classList.add("hidden");
+          if (pauseModal) pauseModal.classList.add("hidden");
           this.startNewRace();
         };
-        grid.appendChild(btn);
+
+        grid.appendChild(card);
       });
     },
 
@@ -334,7 +510,7 @@
       r.hitCooldown = Math.max(0, r.hitCooldown - dt);
       r.shake = Math.max(0, r.shake - dt * 2.5);
 
-      // Compute combined steering input based on active control mode
+      // Compute combined steering input (-1 = LEFT, +1 = RIGHT)
       const arrowSteer = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
       const mode = Store.state.controlMode || "arrows";
       let steerDir = arrowSteer;
@@ -384,7 +560,6 @@
           r.speedMs = Math.max(targetMax, r.speedMs - dt * 14);
         }
       } else {
-        // Natural rolling friction + aerodynamic drag slows car smoothly to 0 KM/H
         const drag = 7.5 + r.speedMs * 0.22;
         r.speedMs = Math.max(0, r.speedMs - drag * dt);
       }
@@ -712,8 +887,13 @@
           window.addEventListener("deviceorientation", (e) => {
             if (Store.state.controlMode !== "tilt" || !this.tiltActive) return;
             const isLandscape = window.innerWidth >= window.innerHeight;
-            const raw = isLandscape ? (e.beta != null ? e.beta : 0) : (e.gamma != null ? e.gamma : 0);
-            // Small deadzone to eliminate jitter
+            let raw = 0;
+            if (isLandscape) {
+              const angle = (window.screen && window.screen.orientation && window.screen.orientation.angle) || 0;
+              raw = e.beta != null ? (angle === 270 ? -e.beta : e.beta) : 0;
+            } else {
+              raw = e.gamma != null ? e.gamma : 0;
+            }
             const dead = Math.abs(raw) < 3.5 ? 0 : raw;
             this.tiltSteer = Math.max(-1, Math.min(1, dead / 24));
             const label = document.getElementById("tilt-status-text");
@@ -775,6 +955,14 @@
       const open = (id) => document.getElementById(id).classList.remove("hidden");
       const close = (id) => document.getElementById(id).classList.add("hidden");
 
+      const bypassBtn = document.getElementById("btn-rotate-bypass");
+      if (bypassBtn) {
+        bypassBtn.onclick = () => {
+          document.body.classList.add("portrait-bypass");
+          if (this.engine) this.engine.resize();
+        };
+      }
+
       document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => {
           Sound.playClick();
@@ -806,18 +994,41 @@
         });
       });
 
-      document.getElementById("btn-menu-play").onclick = () => { Sound.playClick(); this.setScreen("garage"); };
-      document.getElementById("btn-menu-exit").onclick = () => { Sound.playClick(); open("modal-exit"); };
-      document.getElementById("btn-open-settings").onclick = () => { Sound.playClick(); this._syncToggles(); open("modal-settings"); };
+      // Ultra-Clean Main Menu (ONLY 2 buttons)
+      document.getElementById("btn-menu-play").onclick = () => {
+        Sound.playClick();
+        this._tryLockLandscape();
+        this.startNewRace();
+      };
+      document.getElementById("btn-open-settings").onclick = () => {
+        Sound.playClick();
+        this._syncToggles();
+        this.updateBadges();
+        this.renderTrackCards("settings-track-grid");
+        open("modal-settings");
+      };
+
+      // Settings overlay actions (Garage, Rewards, Utilities)
+      document.getElementById("btn-settings-garage").onclick = () => {
+        Sound.playClick();
+        close("modal-settings");
+        this.setScreen("garage");
+      };
       document.getElementById("btn-open-spin").onclick = () => {
         Sound.playClick();
+        close("modal-settings");
         document.getElementById("wheel-result-text").textContent = Store.canSpinFree() ? "Ready for your free spin!" : "Watch an ad to spin again!";
         this._syncSpinButtons();
         open("modal-spin");
       };
-      document.getElementById("btn-open-daily").onclick = () => { Sound.playClick(); this.openDailyModal(); };
+      document.getElementById("btn-open-daily").onclick = () => {
+        Sound.playClick();
+        close("modal-settings");
+        this.openDailyModal();
+      };
       document.getElementById("btn-watch-coins").onclick = () => {
         Sound.playClick();
+        close("modal-settings");
         Ads.showRewarded("coins", () => {
           Store.addCoins(200);
           this.updateCurrencies();
@@ -825,19 +1036,27 @@
           this.showToast("+200 COINS!");
         });
       };
-
-      document.getElementById("btn-rate-us").onclick = () => { Sound.playClick(); open("modal-rate"); };
-      document.getElementById("btn-resume-race").onclick = () => {
+      document.getElementById("btn-rate-us").onclick = () => {
         Sound.playClick();
-        if (this.hasSuspendedRace && this.race && !this.race.ended) this.setScreen("race");
-        else this.setScreen("garage");
+        close("modal-settings");
+        open("modal-rate");
       };
-      document.getElementById("btn-privacy").onclick = () => { Sound.playClick(); open("modal-privacy"); };
-      document.getElementById("btn-more-games").onclick = () => { Sound.playClick(); open("modal-more"); };
+      document.getElementById("btn-privacy").onclick = () => {
+        Sound.playClick();
+        close("modal-settings");
+        open("modal-privacy");
+      };
+      document.getElementById("btn-more-games").onclick = () => {
+        Sound.playClick();
+        close("modal-settings");
+        open("modal-more");
+      };
 
-      // Garage
-      document.getElementById("btn-garage-back").onclick = () => { Sound.playClick(); this.setScreen("menu"); };
-      document.getElementById("btn-garage-settings").onclick = () => { Sound.playClick(); this._syncToggles(); open("modal-settings"); };
+      // Pure White Studio Garage
+      document.getElementById("btn-garage-back").onclick = () => {
+        Sound.playClick();
+        this.setScreen("menu");
+      };
       document.getElementById("btn-car-prev").onclick = () => {
         Sound.playClick();
         this.garageIndex = (this.garageIndex - 1 + CARS.length) % CARS.length;
@@ -854,34 +1073,33 @@
         this.engine.setShowroomCar(c);
         this.renderGarage();
       };
-      document.getElementById("btn-upgrade-car").onclick = () => {
-        const c = CARS[this.garageIndex];
-        if (!Store.isUnlocked(c.id)) {
-          if (Store.unlockCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
-          return;
-        }
-        if (Store.upgradeCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
-      };
       document.getElementById("btn-garage-play").onclick = () => {
         const c = CARS[this.garageIndex];
         Sound.playClick();
         if (!Store.isUnlocked(c.id)) {
-          if (Store.unlockCar(c.id)) { Sound.playUpgrade(); this.updateCurrencies(); this.renderGarage(); }
-          else this.showToast("NEED MORE COINS");
+          if (Store.unlockCar(c.id)) {
+            Sound.playUpgrade();
+            this.updateCurrencies();
+            this.renderGarage();
+            this.showToast(`UNLOCKED ${c.name}!`);
+          } else {
+            this.showToast("NEED MORE COINS");
+          }
           return;
         }
+        this._tryLockLandscape();
         Store.state.selectedCarId = c.id;
         Store.save();
         this.startNewRace();
       };
 
-      // Unified In-Race Pause / Settings / Track-Select Overlay
+      // Unified In-Race Pause / Visual Track Select / Controls / Settings Overlay
       document.getElementById("btn-race-pause").onclick = () => {
         Sound.playClick();
         this.paused = true;
         Sound.updateEngine(0, false, false, "asphalt");
         this._syncToggles();
-        this.renderQuickTrackPicker();
+        this.renderTrackCards("pause-track-grid");
         open("modal-pause");
       };
       document.getElementById("btn-pause-resume").onclick = () => { Sound.playClick(); this.paused = false; close("modal-pause"); };
@@ -889,7 +1107,7 @@
       document.getElementById("btn-pause-garage").onclick = () => { Sound.playClick(); close("modal-pause"); this.setScreen("garage"); };
       document.getElementById("btn-pause-menu").onclick = () => { Sound.playClick(); close("modal-pause"); this.setScreen("menu"); };
 
-      // Crash / Finish / Spin / Daily / Rate / Exit
+      // Crash / Finish / Spin / Daily / Rate
       document.getElementById("btn-spin-free").onclick = () => this.triggerSpin(false);
       document.getElementById("btn-spin-ad").onclick = () => { Sound.playClick(); Ads.showRewarded("spin", () => this.triggerSpin(true)); };
       document.getElementById("btn-claim-daily").onclick = () => {
@@ -922,7 +1140,6 @@
       document.getElementById("btn-finish-again").onclick = () => { Sound.playClick(); close("modal-finish"); this.startNewRace(); };
       document.getElementById("btn-finish-garage").onclick = () => { Sound.playClick(); close("modal-finish"); this.setScreen("garage"); };
       document.getElementById("btn-finish-menu").onclick = () => { Sound.playClick(); close("modal-finish"); this.setScreen("menu"); };
-      document.getElementById("btn-exit-confirm").onclick = () => { close("modal-exit"); this.showToast("CLOSE TAB TO EXIT"); };
     },
 
     _bindControls() {
@@ -1031,7 +1248,7 @@
         this.paused = true;
         Sound.updateEngine(0, false, false, "asphalt");
         this._syncToggles();
-        this.renderQuickTrackPicker();
+        this.renderTrackCards("pause-track-grid");
         document.getElementById("modal-pause").classList.remove("hidden");
         return true;
       }

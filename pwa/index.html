@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0284c7" />
+  <meta name="theme-color" content="#f5f7fa" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Apex Drive Car" />
   <title>Apex Drive Car</title>
@@ -21,105 +21,52 @@
   <div id="crash-flash"></div>
   <div id="floating-toast"></div>
 
-  <!-- ========== MAIN MENU SCREEN ========== -->
-  <section id="screen-menu" class="screen">
-    <header class="top-bar">
-      <button id="btn-menu-exit" class="btn-pill" aria-label="Exit">✕ EXIT</button>
-      <div class="brand-chip">
+  <!-- ========== LANDSCAPE ROTATE GATE (PORTRAIT ONLY) ========== -->
+  <div id="rotate-overlay" role="dialog" aria-live="polite" aria-label="Rotate device to landscape">
+    <div class="rotate-card">
+      <div class="rotate-phone-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+          <rect x="20" y="10" width="24" height="44" rx="5" stroke="#00d9ff" stroke-width="3.5" fill="rgba(0,217,255,0.12)" />
+          <circle cx="32" cy="48" r="2.2" fill="#00d9ff" />
+          <path d="M51 22 A21 21 0 0 1 42 52" stroke="#ffd000" stroke-width="3" stroke-linecap="round" />
+          <path d="M40 46 L42 53 L49 51" stroke="#ffd000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="rotate-title">Rotate your phone for wide racing view</div>
+      <button id="btn-rotate-bypass" class="rotate-bypass-btn" type="button">Play anyway</button>
+    </div>
+  </div>
+
+  <!-- ========== ULTRA-CLEAN MAIN MENU (ONLY 2 BUTTONS: PLAY + SETTINGS) ========== -->
+  <section id="screen-menu" class="screen screen-studio">
+    <header class="menu-clean-top">
+      <div class="menu-brand-badge">
         <img src="./logo.png" class="brand-logo-sm" alt="Apex Drive Car" />
-        <span>APEX DRIVE CAR</span>
+        <span class="menu-brand-name">APEX DRIVE CAR</span>
       </div>
-      <div class="currency-group">
-        <div class="currency-pill"><span style="color:#ffd000;">★</span><span class="js-stars-val">12</span></div>
-        <div class="currency-pill"><span>🪙</span><span class="js-coins-val">950</span></div>
-        <button id="btn-open-settings" class="btn-icon" aria-label="Settings">⚙</button>
-      </div>
+      <button id="btn-open-settings" class="btn-studio-icon" aria-label="Settings">⚙</button>
     </header>
 
-    <div class="menu-mid">
-      <div class="float-col">
-        <button id="btn-open-spin" class="float-action" aria-label="Spin Wheel">
-          <span id="badge-spin" class="fa-badge">FREE</span>
-          <span class="fa-icon">🎡</span>
-          <span>SPIN WHEEL</span>
-        </button>
-        <button id="btn-open-daily" class="float-action" aria-label="Daily Reward">
-          <span id="badge-daily" class="fa-badge">NEW</span>
-          <span class="fa-icon">🎁</span>
-          <span>DAILY GIFT</span>
-        </button>
-      </div>
-
-      <div class="float-col" style="align-items:flex-end;">
-        <button id="btn-watch-coins" class="float-action video-cta" aria-label="Watch Video for 200 Coins">
-          <span class="fa-icon">🎬</span>
-          <span>+200 COINS</span>
-        </button>
-        <button id="btn-menu-play" class="btn-play-glow" aria-label="Play Apex Drive Car">PLAY &raquo;</button>
-      </div>
+    <div class="menu-clean-bottom">
+      <button id="btn-menu-play" class="btn-play-glow" aria-label="Play Apex Drive Car">PLAY</button>
     </div>
-
-    <nav class="utility-bar" aria-label="Menu Utilities">
-      <button id="btn-rate-us" class="util-btn">⭐ RATE US</button>
-      <button id="btn-resume-race" class="util-btn">▶ RESUME</button>
-      <button id="btn-privacy" class="util-btn">🛡 PRIVACY</button>
-      <button id="btn-more-games" class="util-btn">⊞ MORE</button>
-    </nav>
   </section>
 
-  <!-- ========== GARAGE SCREEN (SPECS + 6-COLOR PICKER + 4 TERRAINS) ========== -->
-  <section id="screen-garage" class="screen hidden">
-    <header class="top-bar">
-      <button id="btn-garage-back" class="btn-pill" aria-label="Back">← BACK</button>
-      <div class="brand-chip"><span>GARAGE</span></div>
-      <div class="currency-group">
-        <div class="currency-pill"><span>🪙</span><span class="js-coins-val">950</span></div>
-        <button id="btn-garage-settings" class="btn-icon" aria-label="Settings">⚙</button>
-      </div>
+  <!-- ========== PURE WHITE STUDIO GARAGE (ZERO OVERLAY LAYERS) ========== -->
+  <section id="screen-garage" class="screen screen-studio hidden">
+    <header class="garage-clean-top">
+      <button id="btn-garage-back" class="btn-studio-pill" aria-label="Back to Menu">←</button>
+      <div id="garage-car-label" class="garage-car-label">APEX GT-R</div>
+      <button id="btn-garage-play" class="btn-next-yellow" aria-label="Drive or Buy Car">PLAY ▶</button>
     </header>
 
-    <div class="garage-mid">
-      <aside class="spec-panel" aria-label="Car Specifications and Paint">
-        <div id="spec-car-brand" class="spec-car-brand">SUPERCOUPE</div>
-        <div id="spec-car-name" class="spec-car-name">APEX GT-R</div>
-
-        <div class="stat-row">
-          <div class="stat-label-line"><span>SPEED</span><span id="stat-val-speed">78</span></div>
-          <div class="stat-track"><div id="stat-bar-speed" class="stat-fill" style="width:78%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-label-line"><span>HANDLING</span><span id="stat-val-handling">80</span></div>
-          <div class="stat-track"><div id="stat-bar-handling" class="stat-fill" style="width:80%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-label-line"><span>GRIP</span><span id="stat-val-grip">76</span></div>
-          <div class="stat-track"><div id="stat-bar-grip" class="stat-fill" style="width:76%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-label-line"><span>TORQUE</span><span id="stat-val-torque">74</span></div>
-          <div class="stat-track"><div id="stat-bar-torque" class="stat-fill" style="width:74%"></div></div>
-        </div>
-
-        <div class="color-picker-wrap">
-          <div class="color-picker-label">PAINT COLOR</div>
-          <div id="color-swatches" class="color-swatches"></div>
-        </div>
-
-        <button id="btn-upgrade-car" class="btn-upgrade">UPGRADE • 400</button>
-      </aside>
-
-      <div class="garage-arrows">
-        <button id="btn-car-prev" class="arrow-btn" aria-label="Previous Car">&lt;</button>
-        <button id="btn-car-next" class="arrow-btn" aria-label="Next Car">&gt;</button>
-      </div>
+    <div class="garage-clean-mid">
+      <button id="btn-car-prev" class="studio-arrow-btn" aria-label="Previous Car">&lt;</button>
+      <button id="btn-car-next" class="studio-arrow-btn" aria-label="Next Car">&gt;</button>
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:5px;">
-      <div id="garage-env-bar" class="garage-env-bar" aria-label="Select Terrain"></div>
-      <div class="garage-bottom">
-        <div id="car-selector-strip" class="car-strip"></div>
-        <button id="btn-garage-play" class="btn-next-yellow">PLAY ▶</button>
-      </div>
+    <div class="garage-clean-bottom">
+      <div id="garage-color-swatches" class="studio-color-strip" aria-label="Choose car paint color"></div>
     </div>
   </section>
 
@@ -168,17 +115,13 @@
                   <stop offset="100%" stop-color="#475569" />
                 </linearGradient>
               </defs>
-              <!-- Outer sport rim -->
               <circle cx="60" cy="60" r="50" fill="none" stroke="url(#rimGrad)" stroke-width="14" />
               <circle cx="60" cy="60" r="57" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
               <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="2" />
-              <!-- Red top 12-o'clock stripe -->
               <rect x="55" y="3" width="10" height="14" rx="2" fill="#ff2e4d" />
-              <!-- Aluminum spokes -->
               <path d="M16 56 L46 54 L46 66 L16 64 Z" fill="url(#spokeGrad)" />
               <path d="M104 56 L74 54 L74 66 L104 64 Z" fill="url(#spokeGrad)" />
               <path d="M53 72 L67 72 L64 106 L56 106 Z" fill="url(#spokeGrad)" />
-              <!-- Center hub badge -->
               <circle cx="60" cy="60" r="19" fill="#0f172a" stroke="#64748b" stroke-width="2.5" />
               <circle cx="60" cy="60" r="11" fill="#ff6a00" opacity="0.9" />
               <circle cx="60" cy="60" r="6" fill="#0f172a" />
@@ -211,11 +154,27 @@
   </section>
 
   <!-- ========== MODALS ========== -->
-  <!-- Unified In-Race Menu / Pause / Track Select / Controls / Settings Overlay -->
-  <div id="modal-pause" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-title">RACE MENU</div>
-      <div id="pause-track-grid" class="track-quick-grid"></div>
+  <!-- Settings Overlay (Houses Garage, Visual Road Cards, Controls, Sound/Vibe & Rewards) -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head-row">
+        <div class="modal-title">SETTINGS</div>
+        <div class="currency-group">
+          <div class="currency-pill"><span style="color:#ffd000;">★</span><span class="js-stars-val">12</span></div>
+          <div class="currency-pill"><span>🪙</span><span class="js-coins-val">950</span></div>
+        </div>
+      </div>
+
+      <!-- Primary Garage Button -->
+      <button id="btn-settings-garage" class="modal-btn primary" style="width:100%;flex:none;">🚗 OPEN WHITE STUDIO GARAGE</button>
+
+      <!-- Visual Road / Track Selector Cards -->
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">SELECT ROAD / TRACK</div>
+        <div id="settings-track-grid" class="track-card-grid"></div>
+      </div>
+
+      <!-- 3-Way Steering Controls Selector -->
       <div class="controls-selector-wrap">
         <div class="controls-selector-label">STEERING CONTROLS</div>
         <div class="controls-seg">
@@ -224,13 +183,78 @@
           <button class="ctrl-mode-btn js-ctrl-mode" data-mode="tilt">📱 TILT</button>
         </div>
       </div>
-      <div class="setting-row">
-        <span>🔊 Sound</span>
-        <button class="toggle-btn js-toggle-sound on">ON</button>
+
+      <!-- Sound & Vibration Toggles -->
+      <div class="setting-row-pair">
+        <div class="setting-row compact">
+          <span>🔊 Sound</span>
+          <button class="toggle-btn js-toggle-sound on">ON</button>
+        </div>
+        <div class="setting-row compact">
+          <span>📳 Vibration</span>
+          <button class="toggle-btn js-toggle-vibe on">ON</button>
+        </div>
       </div>
-      <div class="setting-row">
-        <span>📳 Vibration</span>
-        <button class="toggle-btn js-toggle-vibe on">ON</button>
+
+      <!-- Rewards & Extras (Moved off Main Menu) -->
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">REWARDS &amp; MORE</div>
+        <div class="extras-grid">
+          <button id="btn-open-spin" class="extra-tile">
+            <span id="badge-spin" class="fa-badge">FREE</span>
+            <span>🎡 SPIN</span>
+          </button>
+          <button id="btn-open-daily" class="extra-tile">
+            <span id="badge-daily" class="fa-badge">NEW</span>
+            <span>🎁 DAILY</span>
+          </button>
+          <button id="btn-watch-coins" class="extra-tile gold">
+            <span>🎬 +200</span>
+          </button>
+          <button id="btn-rate-us" class="extra-tile">
+            <span>⭐ RATE</span>
+          </button>
+          <button id="btn-privacy" class="extra-tile">
+            <span>🛡 PRIVACY</span>
+          </button>
+          <button id="btn-more-games" class="extra-tile">
+            <span>⊞ MORE</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="modal-sub" style="color:#00d9ff;font-weight:800;font-size:0.74rem;">Apex Drive Car • v2.2.0</p>
+      <div class="modal-actions">
+        <button class="modal-btn green" data-close-modal="modal-settings">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified In-Race Menu / Pause / Visual Track Select / Controls / Settings Overlay -->
+  <div id="modal-pause" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-title">RACE MENU</div>
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">SWITCH ROAD / TRACK</div>
+        <div id="pause-track-grid" class="track-card-grid"></div>
+      </div>
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">STEERING CONTROLS</div>
+        <div class="controls-seg">
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="arrows">&lt; &gt; ARROWS</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="wheel">◎ WHEEL</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="tilt">📱 TILT</button>
+        </div>
+      </div>
+      <div class="setting-row-pair">
+        <div class="setting-row compact">
+          <span>🔊 Sound</span>
+          <button class="toggle-btn js-toggle-sound on">ON</button>
+        </div>
+        <div class="setting-row compact">
+          <span>📳 Vibration</span>
+          <button class="toggle-btn js-toggle-vibe on">ON</button>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="btn-pause-resume" class="modal-btn green">RESUME</button>
@@ -240,34 +264,7 @@
         <button id="btn-pause-garage" class="modal-btn">GARAGE</button>
         <button id="btn-pause-menu" class="modal-btn">MAIN MENU</button>
       </div>
-      <div style="font-size:0.72rem;color:#00d9ff;font-weight:700;">Apex Drive Car • v2.1.0</div>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
-  <div id="modal-settings" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-title">SETTINGS</div>
-      <div class="controls-selector-wrap">
-        <div class="controls-selector-label">STEERING CONTROLS</div>
-        <div class="controls-seg">
-          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="arrows">&lt; &gt; ARROWS</button>
-          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="wheel">◎ WHEEL</button>
-          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="tilt">📱 TILT</button>
-        </div>
-      </div>
-      <div class="setting-row">
-        <span>🔊 Sound &amp; Engine SFX</span>
-        <button class="toggle-btn js-toggle-sound on">ON</button>
-      </div>
-      <div class="setting-row">
-        <span>📳 Vibration</span>
-        <button class="toggle-btn js-toggle-vibe on">ON</button>
-      </div>
-      <p class="modal-sub" style="color:#00d9ff;font-weight:800;">Apex Drive Car • v2.1.0</p>
-      <div class="modal-actions">
-        <button class="modal-btn primary" data-close-modal="modal-settings">DONE</button>
-      </div>
+      <div style="font-size:0.72rem;color:#00d9ff;font-weight:700;">Apex Drive Car • v2.2.0</div>
     </div>
   </div>
 
@@ -377,18 +374,6 @@
       <div class="setting-row"><span>🏍️ Turbo Moto Trail</span><span style="color:#00d9ff;font-size:0.74rem;">SOON</span></div>
       <div class="setting-row"><span>🏁 Apex Rally 4x4</span><span style="color:#00d9ff;font-size:0.74rem;">SOON</span></div>
       <div class="modal-actions"><button class="modal-btn primary" data-close-modal="modal-more">CLOSE</button></div>
-    </div>
-  </div>
-
-  <!-- Exit Modal -->
-  <div id="modal-exit" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-title">EXIT APEX DRIVE CAR?</div>
-      <p class="modal-sub">All progress and custom paint colors are saved automatically.</p>
-      <div class="modal-actions">
-        <button id="btn-exit-confirm" class="modal-btn primary">EXIT</button>
-        <button class="modal-btn" data-close-modal="modal-exit">STAY</button>
-      </div>
     </div>
   </div>
 

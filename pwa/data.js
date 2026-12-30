@@ -19,12 +19,12 @@
       name: "APEX GT-R",
       brand: "SUPERCOUPE",
       price: 0,
-      color: "#ff6a00",
-      defaultColorId: "orange",
+      color: "#f5f7fa",
+      defaultColorId: "white",
       secondaryColor: "#141820",
       caliperColor: "#ff2a2a",
-      metalness: 0.86,
-      roughness: 0.16,
+      metalness: 0.45,
+      roughness: 0.12,
       spoilerStyle: "gt",
       bodyStyle: "coupe",
       baseStats: { speed: 78, handling: 80, grip: 76, torque: 74 },
@@ -35,12 +35,12 @@
       name: "SOLARIS SV",
       brand: "TRACK WEDGE",
       price: 600,
-      color: "#e01a22",
-      defaultColorId: "red",
+      color: "#f5f7fa",
+      defaultColorId: "white",
       secondaryColor: "#111318",
       caliperColor: "#ffd000",
-      metalness: 0.85,
-      roughness: 0.16,
+      metalness: 0.45,
+      roughness: 0.12,
       spoilerStyle: "wide",
       bodyStyle: "wedge",
       baseStats: { speed: 84, handling: 82, grip: 82, torque: 80 },
@@ -51,12 +51,12 @@
       name: "TITAN 4X4",
       brand: "OFF-ROAD SUV",
       price: 900,
-      color: "#00b862",
-      defaultColorId: "green",
+      color: "#f5f7fa",
+      defaultColorId: "white",
       secondaryColor: "#1d222b",
       caliperColor: "#ff6a00",
-      metalness: 0.62,
-      roughness: 0.28,
+      metalness: 0.42,
+      roughness: 0.18,
       spoilerStyle: "rack",
       bodyStyle: "suv",
       baseStats: { speed: 76, handling: 84, grip: 94, torque: 92 },
@@ -67,12 +67,12 @@
       name: "AZURE V12",
       brand: "HYPERCAR",
       price: 1600,
-      color: "#0077ff",
-      defaultColorId: "blue",
+      color: "#f5f7fa",
+      defaultColorId: "white",
       secondaryColor: "#0a1628",
       caliperColor: "#00e5ff",
-      metalness: 0.9,
-      roughness: 0.14,
+      metalness: 0.48,
+      roughness: 0.1,
       spoilerStyle: "ducktail",
       bodyStyle: "hyper",
       baseStats: { speed: 91, handling: 87, grip: 86, torque: 88 },
@@ -83,12 +83,12 @@
       name: "HYPERION W16",
       brand: "APEX EDITION",
       price: 2800,
-      color: "#f0f4ff",
+      color: "#f5f7fa",
       defaultColorId: "white",
       secondaryColor: "#141821",
       caliperColor: "#ffaa00",
-      metalness: 0.72,
-      roughness: 0.14,
+      metalness: 0.48,
+      roughness: 0.1,
       spoilerStyle: "twin",
       bodyStyle: "hyper",
       baseStats: { speed: 96, handling: 94, grip: 95, torque: 96 },
@@ -267,7 +267,7 @@
     vibrationEnabled: true,
     controlMode: "arrows",
     ratedApp: false,
-    version: "v2.1.0"
+    version: "v2.2.0"
   };
 
   function clone(obj) {
@@ -302,7 +302,7 @@
           if (!["arrows", "wheel", "tilt"].includes(this.state.controlMode)) {
             this.state.controlMode = "arrows";
           }
-          this.state.version = "v2.1.0";
+          this.state.version = "v2.2.0";
         }
       } catch (_e) {
         this.state = clone(DEFAULT_SAVE);
@@ -320,8 +320,8 @@
 
     getCarColor(carId) {
       const car = this.getCar(carId);
-      const colorId = this.state.carColors[carId] || car.defaultColorId || "orange";
-      return CAR_COLORS.find((c) => c.id === colorId) || CAR_COLORS[1];
+      const colorId = this.state.carColors[carId] || car.defaultColorId || "white";
+      return CAR_COLORS.find((c) => c.id === colorId) || CAR_COLORS.find((c) => c.id === "white") || CAR_COLORS[0];
     },
 
     setCarColor(carId, colorId) {

@@ -74,76 +74,68 @@
       const THREE = this.THREE;
       this.showroomGroup = new THREE.Group();
 
-      // Bright daylight architectural showroom sky dome
+      // Pure white infinity studio dome (#ffffff to soft #eef2f7 studio sweep)
       const sCanvas = document.createElement("canvas");
       sCanvas.width = 64;
       sCanvas.height = 256;
       const sc = sCanvas.getContext("2d");
       const sg = sc.createLinearGradient(0, 0, 0, 256);
-      sg.addColorStop(0.0, "#1d73c9");
-      sg.addColorStop(0.42, "#6ec0f5");
-      sg.addColorStop(0.68, "#dff0ff");
-      sg.addColorStop(1.0, "#b8c7d9");
+      sg.addColorStop(0.0, "#eef2f7");
+      sg.addColorStop(0.48, "#f8fafc");
+      sg.addColorStop(0.72, "#ffffff");
+      sg.addColorStop(1.0, "#e9edf3");
       sc.fillStyle = sg;
       sc.fillRect(0, 0, 64, 256);
       const skyTex = new THREE.CanvasTexture(sCanvas);
       const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(48, 24, 16),
+        new THREE.SphereGeometry(52, 24, 16),
         new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
       );
       this.showroomGroup.add(dome);
 
-      // Sunlit polished concrete showroom floor
+      // Subtle glossy pure white studio floor with soft shadow capture
       const floor = new THREE.Mesh(
-        new THREE.CircleGeometry(36, 48),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.25, roughness: 0.35 })
+        new THREE.CircleGeometry(42, 64),
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          metalness: 0.08,
+          roughness: 0.28
+        })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       this.showroomGroup.add(floor);
 
-      // Rotating modern turntable pedestal
-      const ped = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.65, 4.05, 0.24, 48),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 })
-      );
-      ped.position.y = 0.12;
-      ped.receiveShadow = true;
-      this.showroomGroup.add(ped);
-
+      // Ultra-minimal thin circular floor reflection ring (no dark pillars or clutter)
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(3.68, 0.055, 10, 64),
-        new THREE.MeshBasicMaterial({ color: 0xff6a00 })
+        new THREE.TorusGeometry(3.25, 0.022, 8, 80),
+        new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.72 })
       );
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.24;
+      ring.position.y = 0.015;
       this.showroomGroup.add(ring);
       this.turntableRing = ring;
 
-      // Clean architectural sunlit backdrop columns
-      const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.12, roughness: 0.5 });
-      for (let i = -3; i <= 3; i++) {
-        if (i === 0) continue;
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.75, 8.5, 0.75), pillarMat);
-        p.position.set(i * 4.4, 4.25, -11);
-        this.showroomGroup.add(p);
-      }
-      const roofBeam = new THREE.Mesh(new THREE.BoxGeometry(30, 0.55, 1.2), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4, roughness: 0.5 }));
-      roofBeam.position.set(0, 8.2, -11);
-      this.showroomGroup.add(roofBeam);
+      // Soft studio floor outer halo ring for subtle automotive showroom depth
+      const innerRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.65, 3.22, 64),
+        new THREE.MeshBasicMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+      );
+      innerRing.rotation.x = -Math.PI / 2;
+      innerRing.position.y = 0.006;
+      this.showroomGroup.add(innerRing);
 
-      // Distant green hills behind showroom
-      for (let i = -2; i <= 2; i++) {
-        const hill = new THREE.Mesh(
-          new THREE.ConeGeometry(14 + Math.abs(i) * 3, 12 + (i % 2) * 3, 7),
-          new THREE.MeshStandardMaterial({ color: 0x458b4e, roughness: 0.9 })
-        );
-        hill.position.set(i * 12, 4.5, -24);
-        this.showroomGroup.add(hill);
-      }
+      // Overhead softbox light panel glow reflection cue
+      const softbox = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 7),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      softbox.rotation.x = Math.PI / 2;
+      softbox.position.set(0, 7.6, 0);
+      this.showroomGroup.add(softbox);
 
       this.showroomCarPivot = new THREE.Group();
-      this.showroomCarPivot.position.y = 0.24;
+      this.showroomCarPivot.position.y = 0.02;
       this.showroomGroup.add(this.showroomCarPivot);
 
       this.setShowroomCar(this.carDef);
@@ -548,12 +540,12 @@
       while (this.showroomCarPivot.children.length) {
         this.showroomCarPivot.remove(this.showroomCarPivot.children[0]);
       }
-      const car = window.CarBuilder3D.buildSportsCar(carDef, { isDay: true });
+      const car = window.CarBuilder3D.buildSportsCar(carDef, { isStudio: true, allowGlb: true });
       car.position.set(0, 0, 0);
       this.showroomCarPivot.add(car);
       this.showroomCarMesh = car;
       if (this.turntableRing) {
-        this.turntableRing.material.color.set(carDef.color || "#ff6a00");
+        this.turntableRing.material.color.set(carDef.id && carDef.color && carDef.color.toLowerCase() !== "#f0f4ff" && carDef.color.toLowerCase() !== "#f5f7fa" ? carDef.color : "#cbd5e1");
       }
     }
 
@@ -565,7 +557,8 @@
       m.roughness = paintDef.roughness;
       m.needsUpdate = true;
       if (this.turntableRing) {
-        this.turntableRing.material.color.set(paintDef.hex);
+        const isWhite = paintDef.id === "white";
+        this.turntableRing.material.color.set(isWhite ? "#cbd5e1" : paintDef.hex);
       }
     }
 
@@ -577,18 +570,22 @@
       if (mode === "menu" || mode === "garage") {
         this.showroomGroup.visible = true;
         this.raceGroup.visible = false;
-        this.scene.background = new this.THREE.Color(0x6ec0f5);
-        this.scene.fog = new this.THREE.Fog(0xbfe3fc, 22, 58);
-        this.hemiLight.color.set(0xdaf0ff);
-        this.hemiLight.groundColor.set(0x64748b);
-        this.hemiLight.intensity = 1.05;
-        this.dirLight.color.set(0xfff7e2);
-        this.dirLight.intensity = 1.9;
-        this.fillLight.intensity = 0.72;
+        this.scene.background = new this.THREE.Color(0xf5f7fa);
+        this.scene.fog = new this.THREE.Fog(0xf5f7fa, 24, 62);
+        this.hemiLight.color.set(0xffffff);
+        this.hemiLight.groundColor.set(0xdbe2ec);
+        this.hemiLight.intensity = 1.25;
+        this.dirLight.color.set(0xffffff);
+        this.dirLight.position.set(10, 22, 16);
+        this.dirLight.intensity = 1.45;
+        this.fillLight.color.set(0xe2e8f0);
+        this.fillLight.intensity = 0.95;
         this.setShowroomCar(this.carDef);
       } else {
         this.showroomGroup.visible = false;
         this.raceGroup.visible = true;
+        this.dirLight.position.set(22, 34, 24);
+        this.fillLight.color.set(0x90d5ff);
         this._applyEnvLighting();
         this._buildRoadSegments();
         this._populateEnvProps();
@@ -609,7 +606,7 @@
       while (this.entityGroup.children.length) {
         this.entityGroup.remove(this.entityGroup.children[0]);
       }
-      this.playerCar = window.CarBuilder3D.buildSportsCar(this.carDef, { isDay: true });
+      this.playerCar = window.CarBuilder3D.buildSportsCar(this.carDef, { isStudio: false, allowGlb: true });
       this.entityGroup.add(this.playerCar);
       this.aiMeshes = [];
       this.trafficMeshes = [];
@@ -636,7 +633,7 @@
             const side = i % 2 === 0 ? -1.05 : 1.05;
             p.mesh.material.color.set(splashHex);
             p.mesh.material.opacity = isRiver ? 0.78 : 0.9;
-            p.mesh.position.set(state.playerX + side + (Math.random() - 0.5) * 0.35, 0.24, -1.65);
+            p.mesh.position.set(-state.playerX + side + (Math.random() - 0.5) * 0.35, 0.24, -1.65);
             p.vx = side * (1.8 + Math.random() * 2.2);
             p.vy = (isRiver ? 3.8 : 2.6) + Math.random() * 2.8 * speedFactor;
             p.vz = -4.0 - Math.random() * 6.0;
@@ -665,7 +662,10 @@
       this.time += dt;
       if (this.mode !== "race" || !this.playerCar) return;
 
+      // Three.js camera sits at -Z looking along +Z: world +X is SCREEN LEFT, world -X is SCREEN RIGHT.
+      // Negating logical X keeps LEFT (<) moving left and RIGHT (>) moving right across all views.
       const playerX = state.playerX;
+      const worldPlayerX = -playerX;
       const playerZ = state.playerZ;
       const curveOffset = Math.sin(playerZ * 0.0042) * 2.0;
 
@@ -674,7 +674,7 @@
         ? Math.sin(playerZ * 0.85) * 0.075 * this.env.bumpFactor * Math.min(1, state.speedRatio)
         : 0;
 
-      this.playerCar.position.set(playerX, bumpY, 0);
+      this.playerCar.position.set(worldPlayerX, bumpY, 0);
       this.playerCar.rotation.y = -state.steerVisual * 0.14;
       this.playerCar.rotation.z = state.steerVisual * 0.05 + bumpY * 0.3;
 
@@ -723,7 +723,7 @@
       }
 
       while (this.aiMeshes.length < state.aiCars.length) {
-        const m = window.CarBuilder3D.buildSportsCar(state.aiCars[this.aiMeshes.length].carDef, { isDay: true });
+        const m = window.CarBuilder3D.buildSportsCar(state.aiCars[this.aiMeshes.length].carDef, { isStudio: false, allowGlb: false });
         this.entityGroup.add(m);
         this.aiMeshes.push(m);
       }
@@ -733,7 +733,7 @@
         m.visible = relZ > -22 && relZ < 230;
         if (m.visible) {
           const bend = Math.pow(Math.max(0, relZ / 160), 2) * curveOffset * 14;
-          m.position.set(ai.x + bend, 0, relZ);
+          m.position.set(-ai.x + bend, 0, relZ);
           m.rotation.y = -(ai.vx || 0) * 0.04;
           m.userData.wheels.forEach((w) => (w.rotation.x += ai.speedMs * dt * 2.5));
           m.userData.nitroFlames.forEach((f) => (f.visible = ai.nitroActive));
@@ -752,7 +752,7 @@
         m.visible = relZ > -20 && relZ < 230;
         if (m.visible) {
           const bend = Math.pow(Math.max(0, relZ / 160), 2) * curveOffset * 14;
-          m.position.set(t.x + bend, 0, relZ);
+          m.position.set(-t.x + bend, 0, relZ);
         }
       });
 
@@ -771,7 +771,7 @@
         m.visible = !c.collected && relZ > -10 && relZ < 210;
         if (m.visible) {
           const bend = Math.pow(Math.max(0, relZ / 160), 2) * curveOffset * 14;
-          m.position.set(c.x + bend, 1.0 + Math.sin(this.time * 4 + i) * 0.22, relZ);
+          m.position.set(-c.x + bend, 1.0 + Math.sin(this.time * 4 + i) * 0.22, relZ);
           m.rotation.z = this.time * 3.8 + i;
         }
       });
@@ -788,8 +788,8 @@
       const sx = (Math.random() - 0.5) * this.shakeMag * 0.9;
       const sy = (Math.random() - 0.5) * this.shakeMag * 0.6 + bumpY * 0.6;
 
-      this.camera.position.set(playerX * 0.7 + sx, 3.6 + sy, -8.5 - (state.isNitro ? 0.65 : 0));
-      this.camera.lookAt(playerX * 0.45, 1.2, 24);
+      this.camera.position.set(worldPlayerX * 0.7 + sx, 3.6 + sy, -8.5 - (state.isNitro ? 0.65 : 0));
+      this.camera.lookAt(worldPlayerX * 0.45, 1.2, 24);
     }
 
     render(dt) {
@@ -802,14 +802,10 @@
         this.showroomCarPivot.rotation.y = this.yawAngle;
 
         const isWide = window.innerWidth >= window.innerHeight;
-        this.camera.fov = isWide ? 40 : 48;
-        if (this.mode === "garage" && isWide) {
-          this.camera.position.set(-0.55, 2.05, 7.6);
-          this.camera.lookAt(-0.4, 0.72, 0);
-        } else {
-          this.camera.position.set(0.25, isWide ? 2.0 : 2.5, isWide ? 7.8 : 9.4);
-          this.camera.lookAt(0, 0.75, 0);
-        }
+        this.camera.fov = isWide ? 38 : 46;
+        // Center car cleanly in unobstructed pure white studio
+        this.camera.position.set(0, isWide ? 1.85 : 2.25, isWide ? 7.4 : 8.8);
+        this.camera.lookAt(0, 0.65, 0);
         this.camera.updateProjectionMatrix();
       }
       this.renderer.render(this.scene, this.camera);

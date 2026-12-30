@@ -82,55 +82,38 @@
       const ctx = this.ctx;
       const w = this.w;
       const h = this.h;
-      const cx = w * (this.mode === "garage" && w > h ? 0.56 : 0.5);
+      const cx = w * 0.5;
       const cy = h * 0.56;
 
-      // Bright daylight architectural showroom sky
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
-      sky.addColorStop(0, "#1d73c9");
-      sky.addColorStop(0.6, "#7ac8f7");
-      sky.addColorStop(1, "#e6f4ff");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h * 0.58);
+      // Pure white studio infinity sweep (#f5f7fa -> #ffffff)
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, "#eef2f7");
+      bg.addColorStop(0.46, "#f8fafc");
+      bg.addColorStop(0.68, "#ffffff");
+      bg.addColorStop(1.0, "#e9eef5");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
 
-      // Distant sunlit green hills
-      ctx.fillStyle = "#488f4f";
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.56);
-      ctx.quadraticCurveTo(w * 0.25, h * 0.36, w * 0.5, h * 0.52);
-      ctx.quadraticCurveTo(w * 0.78, h * 0.34, w, h * 0.56);
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
-      ctx.fill();
+      // Soft studio overhead radial glow
+      const glow = ctx.createRadialGradient(cx, h * 0.32, 20, cx, h * 0.5, Math.max(w, h) * 0.58);
+      glow.addColorStop(0.0, "rgba(255, 255, 255, 0.95)");
+      glow.addColorStop(0.65, "rgba(241, 245, 249, 0.25)");
+      glow.addColorStop(1.0, "rgba(203, 213, 225, 0.22)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
 
-      // Sunlit concrete floor
-      const floor = ctx.createLinearGradient(0, h * 0.54, 0, h);
-      floor.addColorStop(0, "#dce5f0");
-      floor.addColorStop(1, "#94a3b8");
-      ctx.fillStyle = floor;
-      ctx.fillRect(0, h * 0.54, w, h * 0.46);
-
-      // Rotating pedestal
-      const rx = Math.min(260, w * 0.32);
-      const ry = rx * 0.22;
-      const pedY = cy + h * 0.1;
-      ctx.fillStyle = "#1e293b";
+      // Minimal thin floor ring
+      const rx = Math.min(250, w * 0.3);
+      const ry = rx * 0.2;
+      const pedY = cy + h * 0.08;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(cx, pedY + 12, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#334155";
-      ctx.beginPath();
-      ctx.ellipse(cx, pedY, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = this.carDef.color || "#ff6a00";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(cx, pedY, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      const s = Math.min(w * 0.0019, h * 0.0029) * 1.15;
-      this._drawShowroomCar(cx, pedY - 22 * s, s, this.yawAngle, this.carDef);
+      const s = Math.min(w * 0.002, h * 0.003) * 1.18;
+      this._drawShowroomCar(cx, pedY - 18 * s, s, this.yawAngle, this.carDef);
     }
 
     _drawShowroomCar(cx, cy, s, yaw, car) {
