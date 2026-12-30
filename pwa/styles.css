@@ -672,10 +672,19 @@ body {
   padding-bottom: 4px;
 }
 
+.steer-cluster {
+  display: flex;
+  align-items: flex-end;
+}
+
 .ctrl-cluster {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: flex-end;
+}
+
+.pedal-cluster {
+  gap: 10px;
 }
 
 .ctrl-btn {
@@ -702,10 +711,107 @@ body {
   border-color: var(--cyan);
 }
 
-.ctrl-btn.brake {
+/* Interactive 3D-Styled Steering Wheel */
+.wheel-ctrl-wrap {
+  width: 118px;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.steering-wheel {
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  cursor: grab;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+  will-change: transform;
+  touch-action: none;
+}
+
+.steering-wheel:active {
+  cursor: grabbing;
+}
+
+/* Tilt Status Indicator Pill */
+.tilt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(8, 16, 30, 0.68);
+  border: 1px solid rgba(0, 217, 255, 0.55);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #d7f3ff;
+  backdrop-filter: blur(6px);
+}
+
+/* Dedicated Sporty Racing Pedals (BRAKE + GAS) */
+.pedal-btn {
+  width: 60px;
+  border-radius: 12px 12px 16px 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-family: "Orbitron", sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 6px 8px;
+  cursor: pointer;
+  touch-action: none;
+  backdrop-filter: blur(6px);
+  transition: transform 0.08s ease, box-shadow 0.1s ease;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.pedal-btn.brake {
+  height: 76px;
   border-color: rgba(255, 68, 90, 0.8);
-  background: rgba(95, 14, 24, 0.62);
-  font-size: 0.7rem;
+  background: linear-gradient(180deg, rgba(165, 22, 42, 0.86), rgba(74, 12, 22, 0.9));
+}
+
+.pedal-btn.brake.pressed {
+  transform: translateY(3px) scale(0.95);
+  box-shadow: 0 0 18px rgba(255, 46, 77, 0.85);
+}
+
+.pedal-btn.gas {
+  height: 98px;
+  width: 62px;
+  border-color: rgba(66, 255, 118, 0.82);
+  background: linear-gradient(180deg, rgba(24, 178, 66, 0.88), rgba(10, 82, 32, 0.92));
+}
+
+.pedal-btn.gas.pressed {
+  transform: translateY(4px) scale(0.95);
+  box-shadow: 0 0 22px rgba(34, 229, 78, 0.9);
+}
+
+.pedal-grooves {
+  width: 72%;
+  flex: 1;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0px,
+    rgba(255, 255, 255, 0.28) 4px,
+    rgba(0, 0, 0, 0.22) 4px,
+    rgba(0, 0, 0, 0.22) 9px
+  );
+}
+
+.pedal-label {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
 }
 
 .nitro-col {
@@ -716,12 +822,12 @@ body {
 }
 
 .ctrl-btn.nitro {
-  width: 74px;
-  height: 74px;
+  width: 72px;
+  height: 72px;
   border-color: #7df9ff;
   background: radial-gradient(circle, rgba(0, 195, 255, 0.88), rgba(0, 72, 220, 0.9));
   box-shadow: 0 0 22px rgba(0, 200, 255, 0.65);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   line-height: 1.1;
 }
 
@@ -738,6 +844,48 @@ body {
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, #0088ff, #9efaff);
+}
+
+/* 3-Way Steering Control Mode Selector */
+.controls-selector-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.controls-selector-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #cbd5e1;
+  text-align: left;
+}
+
+.controls-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.ctrl-mode-btn {
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.ctrl-mode-btn.active {
+  border-color: var(--yellow);
+  background: rgba(255, 208, 0, 0.22);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 208, 0, 0.35);
 }
 
 /* ========== MODALS ========== */

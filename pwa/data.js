@@ -265,8 +265,9 @@
     dailyStreak: 0,
     soundEnabled: true,
     vibrationEnabled: true,
+    controlMode: "arrows",
     ratedApp: false,
-    version: "v2.0.0"
+    version: "v2.1.0"
   };
 
   function clone(obj) {
@@ -298,7 +299,10 @@
           if (!ENVIRONMENTS.some((e) => e.id === this.state.selectedEnvId)) {
             this.state.selectedEnvId = "mountain";
           }
-          this.state.version = "v2.0.0";
+          if (!["arrows", "wheel", "tilt"].includes(this.state.controlMode)) {
+            this.state.controlMode = "arrows";
+          }
+          this.state.version = "v2.1.0";
         }
       } catch (_e) {
         this.state = clone(DEFAULT_SAVE);

@@ -19,7 +19,14 @@
     lastFrameMs: 0,
     toastTimer: null,
     race: null,
-    input: { left: false, right: false, brake: false, nitro: false },
+    input: { left: false, right: false, gas: false, brake: false, nitro: false },
+    wheelSteer: 0,
+    wheelDragging: false,
+    wheelStartAngle: 0,
+    wheelBaseSteer: 0,
+    tiltSteer: 0,
+    tiltActive: false,
+    tiltListenerBound: false,
     hasSuspendedRace: false,
 
     init() {
@@ -41,6 +48,7 @@
       this._buildWheelCanvas();
       this._bindUI();
       this._bindControls();
+      this._applyControlModeUI();
       this.updateCurrencies();
       this.updateBadges();
       this.setScreen("menu");
@@ -244,9 +252,9 @@
         lane: i === 0 ? 0 : i === 1 ? 2 : 3,
         x: LANE_X[i === 0 ? 0 : i === 1 ? 2 : 3],
         targetX: LANE_X[i === 0 ? 0 : i === 1 ? 2 : 3],
-        z: 18 + i * 16,
+        z: 10 + i * 10,
         vx: 0,
-        speedMs: 38 + i * 3.5,
+        speedMs: 0,
         baseSpeedMs: 42 + i * 2.8,
         nitroActive: false,
         changeTimer: 2 + i * 1.4
@@ -287,7 +295,9 @@
         playerX: -1.8,
         playerZ: 0,
         steerVisual: 0,
-        speedMs: 16,
+        speedMs: 0,
+        speedRatio: 0,
+        started: false,
         maxSpeedMs: (car.maxSpeedKmh / 3.6) * (0.94 + stats.speed * 0.0018) * terrainGrip,
         accel: (16 + stats.torque * 0.16) * terrainGrip,
         handling: 10.5 + stats.handling * 0.085,
@@ -310,22 +320,48 @@
       };
 
       this.hasSuspendedRace = true;
-      this.input = { left: false, right: false, brake: false, nitro: false };
+      this.input = { left: false, right: false, gas: false, brake: false, nitro: false };
+      this.wheelSteer = 0;
+      this.tiltSteer = 0;
+      this._updateSteeringWheelVisual();
+      this._applyControlModeUI();
       this.setScreen("race");
-      this.showToast(`${env.shortName.toUpperCase()} • GO!`);
+      this.showToast("HOLD GAS TO LAUNCH!");
     },
 
     _stepRace(dt) {
       const r = this.race;
-      r.elapsed += dt;
       r.hitCooldown = Math.max(0, r.hitCooldown - dt);
       r.shake = Math.max(0, r.shake - dt * 2.5);
 
-      const steerDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+      // Compute combined steering input based on active control mode
+      const arrowSteer = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+      const mode = Store.state.controlMode || "arrows";
+      let steerDir = arrowSteer;
+      if (mode === "wheel") {
+        if (!this.wheelDragging && Math.abs(arrowSteer) === 0) {
+          this.wheelSteer *= Math.pow(0.0012, dt);
+          if (Math.abs(this.wheelSteer) < 0.01) this.wheelSteer = 0;
+        }
+        steerDir = arrowSteer !== 0 ? arrowSteer : this.wheelSteer;
+        this._updateSteeringWheelVisual(steerDir);
+      } else if (mode === "tilt") {
+        steerDir = arrowSteer !== 0 ? arrowSteer : this.tiltSteer;
+      }
       r.steerVisual += (steerDir - r.steerVisual) * Math.min(1, dt * 11);
 
+      const isGas = !!this.input.gas;
       r.isBraking = !!this.input.brake;
-      r.isNitro = this.input.nitro && r.nitro > 4 && !r.isBraking;
+      r.isNitro = !!this.input.nitro && r.nitro > 4 && !r.isBraking;
+
+      // Start race clock & AI once player launches with GAS or NITRO
+      if (!r.started && (isGas || r.isNitro)) {
+        r.started = true;
+        this.showToast(`${r.env.shortName.toUpperCase()} • GO!`);
+      }
+      if (r.started) {
+        r.elapsed += dt;
+      }
 
       if (r.isNitro && !r.wasNitro) {
         Sound.playNitroWhoosh();
@@ -335,17 +371,27 @@
 
       r.nitro = r.isNitro ? Math.max(0, r.nitro - dt * 34) : Math.min(100, r.nitro + dt * 11.5);
 
+      // Manual throttle physics: GAS accelerates, release coasts naturally to 0, BRAKE stops fast
       const targetMax = r.maxSpeedMs * (r.isNitro ? 1.32 : 1.0);
       if (r.isBraking) {
-        r.speedMs = Math.max(12, r.speedMs - dt * 44);
+        r.speedMs = Math.max(0, r.speedMs - dt * 52);
+      } else if (r.isNitro) {
+        r.speedMs = Math.min(targetMax, r.speedMs + r.accel * 2.25 * dt);
+      } else if (isGas) {
+        if (r.speedMs < targetMax) {
+          r.speedMs = Math.min(targetMax, r.speedMs + r.accel * dt);
+        } else {
+          r.speedMs = Math.max(targetMax, r.speedMs - dt * 14);
+        }
       } else {
-        const push = r.isNitro ? r.accel * 2.3 : r.accel;
-        r.speedMs = r.speedMs < targetMax
-          ? Math.min(targetMax, r.speedMs + push * dt)
-          : Math.max(targetMax, r.speedMs - dt * 18);
+        // Natural rolling friction + aerodynamic drag slows car smoothly to 0 KM/H
+        const drag = 7.5 + r.speedMs * 0.22;
+        r.speedMs = Math.max(0, r.speedMs - drag * dt);
       }
 
-      r.playerX += steerDir * r.handling * dt;
+      // Scale steering smoothly by speed so a parked car does not slide sideways
+      const steerFactor = r.speedMs > 0.5 ? Math.min(1, 0.28 + r.speedMs / 26) : 0;
+      r.playerX += steerDir * r.handling * steerFactor * dt;
       if (Math.abs(r.playerX) > ROAD_HALF) {
         r.playerX = Math.sign(r.playerX) * ROAD_HALF;
         r.speedMs *= 0.992;
@@ -358,6 +404,11 @@
       document.getElementById("speed-lines").classList.toggle("active", r.isNitro || r.speedRatio > 1.06);
 
       r.aiCars.forEach((ai, i) => {
+        if (!r.started) {
+          ai.speedMs = 0;
+          ai.nitroActive = false;
+          return;
+        }
         ai.changeTimer -= dt;
         if (ai.changeTimer <= 0) {
           ai.lane = (ai.lane + 1 + (i % 2)) % 4;
@@ -376,7 +427,7 @@
 
         if (r.hitCooldown <= 0 && Math.abs(ai.z - r.playerZ) < 4.2 && Math.abs(ai.x - r.playerX) < 1.95) {
           r.hitCooldown = 0.65;
-          r.speedMs = Math.max(18, r.speedMs * 0.78);
+          r.speedMs = Math.max(8, r.speedMs * 0.78);
           r.shake = 0.65;
           r.playerX += Math.sign(r.playerX - ai.x || 1) * 1.1;
           Sound.playCrash();
@@ -629,6 +680,95 @@
         b.textContent = Store.state.vibrationEnabled ? "ON" : "OFF";
         b.className = "toggle-btn js-toggle-vibe " + (Store.state.vibrationEnabled ? "on" : "off");
       });
+      this._applyControlModeUI();
+    },
+
+    _applyControlModeUI() {
+      const mode = Store.state.controlMode || "arrows";
+      document.querySelectorAll(".js-ctrl-mode").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-mode") === mode);
+      });
+      const arrowsWrap = document.getElementById("ctrl-arrows-wrap");
+      const wheelWrap = document.getElementById("ctrl-wheel-wrap");
+      const tiltWrap = document.getElementById("ctrl-tilt-wrap");
+      if (arrowsWrap) arrowsWrap.classList.toggle("hidden", mode !== "arrows");
+      if (wheelWrap) wheelWrap.classList.toggle("hidden", mode !== "wheel");
+      if (tiltWrap) tiltWrap.classList.toggle("hidden", mode !== "tilt");
+    },
+
+    _enableTiltMode() {
+      if (typeof window.DeviceOrientationEvent === "undefined") {
+        Store.state.controlMode = "arrows";
+        Store.save();
+        this._applyControlModeUI();
+        this.showToast("TILT NOT SUPPORTED — USING ARROWS");
+        return;
+      }
+
+      const attachListener = () => {
+        this.tiltActive = true;
+        if (!this.tiltListenerBound) {
+          this.tiltListenerBound = true;
+          window.addEventListener("deviceorientation", (e) => {
+            if (Store.state.controlMode !== "tilt" || !this.tiltActive) return;
+            const isLandscape = window.innerWidth >= window.innerHeight;
+            const raw = isLandscape ? (e.beta != null ? e.beta : 0) : (e.gamma != null ? e.gamma : 0);
+            // Small deadzone to eliminate jitter
+            const dead = Math.abs(raw) < 3.5 ? 0 : raw;
+            this.tiltSteer = Math.max(-1, Math.min(1, dead / 24));
+            const label = document.getElementById("tilt-status-text");
+            if (label) {
+              label.textContent = Math.abs(this.tiltSteer) < 0.1
+                ? "LEVEL"
+                : this.tiltSteer < 0 ? "◀ TILT LEFT" : "TILT RIGHT ▶";
+            }
+          });
+        }
+        this.showToast("TILT STEERING ACTIVE");
+      };
+
+      if (typeof window.DeviceOrientationEvent.requestPermission === "function") {
+        window.DeviceOrientationEvent.requestPermission()
+          .then((res) => {
+            if (res === "granted") {
+              attachListener();
+            } else {
+              Store.state.controlMode = "arrows";
+              Store.save();
+              this._applyControlModeUI();
+              this.showToast("TILT DENIED — USING ARROWS");
+            }
+          })
+          .catch(() => {
+            Store.state.controlMode = "arrows";
+            Store.save();
+            this._applyControlModeUI();
+            this.showToast("TILT UNAVAILABLE — USING ARROWS");
+          });
+      } else {
+        attachListener();
+      }
+    },
+
+    _setControlMode(mode) {
+      if (!["arrows", "wheel", "tilt"].includes(mode)) return;
+      Store.state.controlMode = mode;
+      Store.save();
+      this.wheelSteer = 0;
+      this.tiltSteer = 0;
+      this._updateSteeringWheelVisual(0);
+      this._applyControlModeUI();
+      if (mode === "tilt") {
+        this._enableTiltMode();
+      }
+    },
+
+    _updateSteeringWheelVisual(val) {
+      const wheel = document.getElementById("ctrl-wheel");
+      if (!wheel) return;
+      const steer = typeof val === "number" ? val : this.wheelSteer;
+      wheel.style.transform = `rotate(${Math.round(steer * 90)}deg)`;
+      wheel.setAttribute("aria-valuenow", String(Math.round(steer * 100)));
     },
 
     _bindUI() {
@@ -657,6 +797,12 @@
           Store.save();
           this._syncToggles();
           if (Store.state.vibrationEnabled) Sound.vibrate(40);
+        });
+      });
+      document.querySelectorAll(".js-ctrl-mode").forEach((b) => {
+        b.addEventListener("click", () => {
+          Sound.playClick();
+          this._setControlMode(b.getAttribute("data-mode"));
         });
       });
 
@@ -783,8 +929,17 @@
       const bindHold = (id, key) => {
         const el = document.getElementById(id);
         if (!el) return;
-        const down = (e) => { e.preventDefault(); this.input[key] = true; el.classList.add("pressed"); Sound.ensureContext(); };
-        const up = (e) => { e.preventDefault(); this.input[key] = false; el.classList.remove("pressed"); };
+        const down = (e) => {
+          e.preventDefault();
+          this.input[key] = true;
+          el.classList.add("pressed");
+          Sound.ensureContext();
+        };
+        const up = (e) => {
+          e.preventDefault();
+          this.input[key] = false;
+          el.classList.remove("pressed");
+        };
         el.addEventListener("pointerdown", down);
         el.addEventListener("pointerup", up);
         el.addEventListener("pointercancel", up);
@@ -792,20 +947,74 @@
       };
       bindHold("ctrl-left", "left");
       bindHold("ctrl-right", "right");
+      bindHold("ctrl-gas", "gas");
       bindHold("ctrl-brake", "brake");
       bindHold("ctrl-nitro", "nitro");
 
+      // Interactive 3D Steering Wheel pointer rotation
+      const wheel = document.getElementById("ctrl-wheel");
+      if (wheel) {
+        const getAngle = (e) => {
+          const rect = wheel.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          return Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+        };
+        wheel.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          wheel.setPointerCapture && wheel.setPointerCapture(e.pointerId);
+          this.wheelDragging = true;
+          this.wheelStartAngle = getAngle(e);
+          this.wheelBaseSteer = this.wheelSteer;
+          Sound.ensureContext();
+        });
+        wheel.addEventListener("pointermove", (e) => {
+          if (!this.wheelDragging) return;
+          e.preventDefault();
+          let delta = getAngle(e) - this.wheelStartAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          this.wheelSteer = Math.max(-1, Math.min(1, this.wheelBaseSteer + delta / 82));
+          this._updateSteeringWheelVisual(this.wheelSteer);
+        });
+        const releaseWheel = () => {
+          this.wheelDragging = false;
+        };
+        wheel.addEventListener("pointerup", releaseWheel);
+        wheel.addEventListener("pointercancel", releaseWheel);
+      }
+
+      // Keyboard controls: Up/W Gas, Down/S Brake, Left/Right or A/D Steer, Space/Shift/N Nitro
       window.addEventListener("keydown", (e) => {
         if (this.screen !== "race") return;
+        Sound.ensureContext();
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          this.input.gas = true;
+          const g = document.getElementById("ctrl-gas");
+          if (g) g.classList.add("pressed");
+        }
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.input.left = true;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.input.right = true;
-        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") this.input.brake = true;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          this.input.brake = true;
+          const b = document.getElementById("ctrl-brake");
+          if (b) b.classList.add("pressed");
+        }
         if (e.key === " " || e.key === "Shift" || e.key === "n" || e.key === "N") this.input.nitro = true;
       });
       window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          this.input.gas = false;
+          const g = document.getElementById("ctrl-gas");
+          if (g) g.classList.remove("pressed");
+        }
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.input.left = false;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.input.right = false;
-        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") this.input.brake = false;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          this.input.brake = false;
+          const b = document.getElementById("ctrl-brake");
+          if (b) b.classList.remove("pressed");
+        }
         if (e.key === " " || e.key === "Shift" || e.key === "n" || e.key === "N") this.input.nitro = false;
       });
     },

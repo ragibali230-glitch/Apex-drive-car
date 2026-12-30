@@ -145,14 +145,63 @@
       <button id="btn-race-pause" class="btn-hud-menu" aria-label="Menu and Pause">⚙</button>
     </div>
 
-    <!-- Bottom Corners: Steering (left) + Brake / Nitro (right) -->
+    <!-- Bottom Corners: 3-Mode Steering (left) + Brake / Gas / Nitro Pedals (right) -->
     <div class="race-controls">
-      <div class="ctrl-cluster">
-        <button id="ctrl-left" class="ctrl-btn" aria-label="Steer Left">&lt;</button>
-        <button id="ctrl-right" class="ctrl-btn" aria-label="Steer Right">&gt;</button>
+      <!-- Left Steering Cluster: switches cleanly between Arrows, Wheel, and Tilt -->
+      <div class="steer-cluster">
+        <div id="ctrl-arrows-wrap" class="ctrl-cluster">
+          <button id="ctrl-left" class="ctrl-btn" aria-label="Steer Left">&lt;</button>
+          <button id="ctrl-right" class="ctrl-btn" aria-label="Steer Right">&gt;</button>
+        </div>
+
+        <div id="ctrl-wheel-wrap" class="wheel-ctrl-wrap hidden" aria-label="Steering Wheel Control">
+          <div id="ctrl-wheel" class="steering-wheel" role="slider" aria-label="Turn steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+            <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+              <defs>
+                <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3c4657" />
+                  <stop offset="50%" stop-color="#141820" />
+                  <stop offset="100%" stop-color="#2c3545" />
+                </linearGradient>
+                <linearGradient id="spokeGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#cbd5e1" />
+                  <stop offset="100%" stop-color="#475569" />
+                </linearGradient>
+              </defs>
+              <!-- Outer sport rim -->
+              <circle cx="60" cy="60" r="50" fill="none" stroke="url(#rimGrad)" stroke-width="14" />
+              <circle cx="60" cy="60" r="57" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+              <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="2" />
+              <!-- Red top 12-o'clock stripe -->
+              <rect x="55" y="3" width="10" height="14" rx="2" fill="#ff2e4d" />
+              <!-- Aluminum spokes -->
+              <path d="M16 56 L46 54 L46 66 L16 64 Z" fill="url(#spokeGrad)" />
+              <path d="M104 56 L74 54 L74 66 L104 64 Z" fill="url(#spokeGrad)" />
+              <path d="M53 72 L67 72 L64 106 L56 106 Z" fill="url(#spokeGrad)" />
+              <!-- Center hub badge -->
+              <circle cx="60" cy="60" r="19" fill="#0f172a" stroke="#64748b" stroke-width="2.5" />
+              <circle cx="60" cy="60" r="11" fill="#ff6a00" opacity="0.9" />
+              <circle cx="60" cy="60" r="6" fill="#0f172a" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="ctrl-tilt-wrap" class="tilt-pill hidden" aria-live="polite">
+          <span class="tilt-icon">📱</span>
+          <span id="tilt-status-text">TILT LEFT / RIGHT</span>
+        </div>
       </div>
-      <div class="ctrl-cluster">
-        <button id="ctrl-brake" class="ctrl-btn brake" aria-label="Brake">BRAKE</button>
+
+      <!-- Right Pedal Cluster: Brake + Dedicated GAS + Nitro -->
+      <div class="ctrl-cluster pedal-cluster">
+        <button id="ctrl-brake" class="pedal-btn brake" aria-label="Brake Pedal">
+          <span class="pedal-grooves"></span>
+          <span class="pedal-label">BRAKE</span>
+        </button>
+        <button id="ctrl-gas" class="pedal-btn gas" aria-label="Gas Accelerator Pedal">
+          <span class="pedal-grooves"></span>
+          <span class="pedal-label">GAS</span>
+        </button>
         <div class="nitro-col">
           <button id="ctrl-nitro" class="ctrl-btn nitro" aria-label="Nitro Boost">⚡<br/>NITRO</button>
           <div class="nitro-mini-track"><div id="nitro-meter-fill"></div></div>
@@ -162,11 +211,19 @@
   </section>
 
   <!-- ========== MODALS ========== -->
-  <!-- Unified In-Race Menu / Pause / Track Select / Settings Overlay -->
+  <!-- Unified In-Race Menu / Pause / Track Select / Controls / Settings Overlay -->
   <div id="modal-pause" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-title">RACE MENU</div>
       <div id="pause-track-grid" class="track-quick-grid"></div>
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">STEERING CONTROLS</div>
+        <div class="controls-seg">
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="arrows">&lt; &gt; ARROWS</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="wheel">◎ WHEEL</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="tilt">📱 TILT</button>
+        </div>
+      </div>
       <div class="setting-row">
         <span>🔊 Sound</span>
         <button class="toggle-btn js-toggle-sound on">ON</button>
@@ -183,7 +240,7 @@
         <button id="btn-pause-garage" class="modal-btn">GARAGE</button>
         <button id="btn-pause-menu" class="modal-btn">MAIN MENU</button>
       </div>
-      <div style="font-size:0.72rem;color:#00d9ff;font-weight:700;">Apex Drive Car • v2.0.0</div>
+      <div style="font-size:0.72rem;color:#00d9ff;font-weight:700;">Apex Drive Car • v2.1.0</div>
     </div>
   </div>
 
@@ -191,6 +248,14 @@
   <div id="modal-settings" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-title">SETTINGS</div>
+      <div class="controls-selector-wrap">
+        <div class="controls-selector-label">STEERING CONTROLS</div>
+        <div class="controls-seg">
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="arrows">&lt; &gt; ARROWS</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="wheel">◎ WHEEL</button>
+          <button class="ctrl-mode-btn js-ctrl-mode" data-mode="tilt">📱 TILT</button>
+        </div>
+      </div>
       <div class="setting-row">
         <span>🔊 Sound &amp; Engine SFX</span>
         <button class="toggle-btn js-toggle-sound on">ON</button>
@@ -199,7 +264,7 @@
         <span>📳 Vibration</span>
         <button class="toggle-btn js-toggle-vibe on">ON</button>
       </div>
-      <p class="modal-sub" style="color:#00d9ff;font-weight:800;">Apex Drive Car • v2.0.0</p>
+      <p class="modal-sub" style="color:#00d9ff;font-weight:800;">Apex Drive Car • v2.1.0</p>
       <div class="modal-actions">
         <button class="modal-btn primary" data-close-modal="modal-settings">DONE</button>
       </div>

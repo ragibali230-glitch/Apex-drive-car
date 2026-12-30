@@ -170,10 +170,10 @@
       }
 
       if (this.splashGain && this.splashFilter) {
-        if (surface === "river") {
+        if (sr > 0.06 && surface === "river") {
           this.splashFilter.frequency.setTargetAtTime(1650 + sr * 1200, t, 0.09);
           this.splashGain.gain.setTargetAtTime(Math.min(0.24, sr * 0.18), t, 0.09);
-        } else if (surface === "mud") {
+        } else if (sr > 0.06 && surface === "mud") {
           this.splashFilter.frequency.setTargetAtTime(420 + sr * 380, t, 0.09);
           this.splashGain.gain.setTargetAtTime(Math.min(0.2, sr * 0.15), t, 0.09);
         } else {
