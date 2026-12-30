@@ -1,0 +1,6 @@
+{
+  "name": "Epic Drive Car",
+  "description": "High-octane 3D mobile racing game with 3 environments, 5 upgradeable sports cars, dual-panel garage, nitro boost, Web Audio engine sound, and GitHub Pages-ready PWA architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
